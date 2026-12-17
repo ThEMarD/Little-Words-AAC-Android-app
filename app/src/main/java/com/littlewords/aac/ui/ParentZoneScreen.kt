@@ -64,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -787,6 +788,7 @@ private fun VoiceTab(viewModel: MainViewModel, onOpenVoicePicker: () -> Unit, na
         }
         item {
             SettingsCard(title = "About", emoji = "💬", narrow = narrow) {
+                val uriHandler = LocalUriHandler.current
                 Text(
                     text = "Little Words 1.0\n160 picture words and 22 quick phrases are built in.",
                     fontFamily = Nunito,
@@ -794,6 +796,46 @@ private fun VoiceTab(viewModel: MainViewModel, onOpenVoicePicker: () -> Unit, na
                     fontSize = if (narrow) 12.sp else 15.sp,
                     color = InkSoft
                 )
+                Text(
+                    text = "Copyright (C) 2026 Marc Bourgoin",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (narrow) 12.sp else 15.sp,
+                    color = InkSoft
+                )
+                Text(
+                    text = "I made this app for free use and released it under the GNU General Public License, version 3. Everyone has the freedom to run, study, share, and modify it.",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (narrow) 12.sp else 15.sp,
+                    color = InkSoft
+                )
+                Text(
+                    text = "This program comes with no warranty. The full license text is in the README and the LICENSE file.",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (narrow) 12.sp else 15.sp,
+                    color = InkSoft
+                )
+                Text(
+                    text = "I have no plans to earn money from the app. If you want to say thank you with a donation, here is my PayPal:",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (narrow) 12.sp else 15.sp,
+                    color = InkSoft
+                )
+                TextButton(
+                    onClick = { uriHandler.openUri("https://paypal.me/ThEMarD85") },
+                    contentPadding = PaddingValues(0.dp)
+                ) {
+                    Text(
+                        text = "paypal.me/ThEMarD85",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = if (narrow) 12.sp else 15.sp,
+                        color = Sage
+                    )
+                }
                 TextButton(
                     onClick = { viewModel.showWelcomeAgain() },
                     contentPadding = PaddingValues(0.dp)
