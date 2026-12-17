@@ -1,0 +1,1081 @@
+package com.littlewords.aac.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.littlewords.aac.MainViewModel
+import com.littlewords.aac.data.AacSymbol
+import com.littlewords.aac.data.SymbolKind
+import com.littlewords.aac.speech.VoiceOption
+
+@Composable
+fun GateDialog(onCancel: () -> Unit, onUnlock: () -> Unit) {
+    val a = remember { (3..9).random() }
+    val b = remember { (2..8).random() }
+    var answer by remember { mutableStateOf("") }
+    var showError by remember { mutableStateOf(false) }
+    val narrow = LocalPaneSize.current.width < NarrowPaneWidth
+    val submit = {
+        if (answer.toIntOrNull() == a + b) {
+            onUnlock()
+        } else {
+            showError = true
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.42f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onCancel
+                )
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding()
+                .statusBarsPadding()
+                .padding(if (narrow) 2.dp else 24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                shape = RoundedCornerShape(if (narrow) 18.dp else 28.dp),
+                color = Ivory,
+                shadowElevation = 8.dp,
+                modifier = Modifier
+                    .widthIn(max = 420.dp)
+                    .fillMaxWidth()
+                    .pointerInput(Unit) { detectTapGestures { } }
+            ) {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(if (narrow) 8.dp else 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (narrow) 8.dp else 12.dp)
+                ) {
+                    Text(
+                        text = "Grown-ups only",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = if (narrow) 14.sp else 22.sp,
+                        color = Ink
+                    )
+                    Text(
+                        text = "To open the parent settings, answer this question.",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = if (narrow) 12.sp else 15.sp,
+                        color = InkSoft
+                    )
+                    Text(
+                        text = "What is $a + $b?",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = if (narrow) 20.sp else 26.sp,
+                        color = Ink
+                    )
+                    OutlinedTextField(
+                        value = answer,
+                        onValueChange = { input ->
+                            answer = input.filter { it.isDigit() }.take(4)
+                            showError = false
+                        },
+                        singleLine = true,
+                        isError = showError,
+                        placeholder = { Text(if (narrow) "Answer" else "Your answer") },
+                        textStyle = TextStyle(fontSize = if (narrow) 13.sp else 16.sp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Sage,
+                            unfocusedBorderColor = Line,
+                            focusedLabelColor = Sage,
+                            cursorColor = Sage
+                        )
+                    )
+                    if (showError) {
+                        Text(
+                            text = "That is not right. Try again.",
+                            fontFamily = Nunito,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = if (narrow) 12.sp else 14.sp,
+                            color = Terracotta
+                        )
+                    }
+                    if (narrow) {
+                        Button(
+                            onClick = submit,
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(vertical = 6.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Sage, contentColor = Ivory),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(text = "Enter", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                        }
+                        TextButton(
+                            onClick = onCancel,
+                            contentPadding = PaddingValues(vertical = 4.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(text = "Cancel", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = InkSoft)
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TextButton(onClick = onCancel) {
+                                Text(text = "Cancel", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = InkSoft)
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Button(
+                                onClick = submit,
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Sage, contentColor = Ivory)
+                            ) {
+                                Text(text = "Enter", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var editorOpen by remember { mutableStateOf(false) }
+    var editingWord by remember { mutableStateOf<AacSymbol?>(null) }
+    var wordToDelete by remember { mutableStateOf<AacSymbol?>(null) }
+    var showVoicePicker by remember { mutableStateOf(false) }
+    val narrow = LocalPaneSize.current.width < NarrowPaneWidth
+
+    Scaffold(
+        containerColor = Oat,
+        topBar = { ParentTopBar(onClose = onClose, narrow = narrow) }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
+                .padding(horizontal = if (narrow) 4.dp else 16.dp)
+        ) {
+            ParentTabs(
+                selectedTab = tab,
+                onSelect = { tab = it },
+                narrow = narrow
+            )
+            Spacer(Modifier.height(if (narrow) 6.dp else 10.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                if (tab == 0) {
+                    MyWordsTab(
+                        words = viewModel.customWords,
+                        onAdd = {
+                            editingWord = null
+                            editorOpen = true
+                        },
+                        onEdit = { word ->
+                            editingWord = word
+                            editorOpen = true
+                        },
+                        onDelete = { word -> wordToDelete = word },
+                        narrow = narrow
+                    )
+                } else {
+                    VoiceTab(
+                        viewModel = viewModel,
+                        onOpenVoicePicker = { showVoicePicker = true },
+                        narrow = narrow
+                    )
+                }
+            }
+        }
+    }
+
+    if (editorOpen) {
+        WordEditorSheet(
+            initial = editingWord,
+            onDismiss = {
+                editorOpen = false
+                editingWord = null
+            },
+            onSave = { input -> viewModel.saveCustomWord(input) },
+            onPickPhoto = { uri, onResult -> viewModel.importPhoto(uri, onResult) },
+            onDiscardPhoto = { path -> viewModel.discardPhoto(path) }
+        )
+    }
+
+    wordToDelete?.let { word ->
+        AlertDialog(
+            onDismissRequest = { wordToDelete = null },
+            containerColor = Ivory,
+            shape = RoundedCornerShape(28.dp),
+            title = {
+                Text(
+                    text = "Remove this word?",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 22.sp,
+                    color = Ink
+                )
+            },
+            text = {
+                Text(
+                    text = "\"${word.label}\" will be removed from My words.",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    color = InkSoft
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.deleteCustomWord(word.id)
+                        wordToDelete = null
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Terracotta, contentColor = Ivory)
+                ) {
+                    Text(text = "Remove", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { wordToDelete = null }) {
+                    Text(text = "Keep it", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = InkSoft)
+                }
+            }
+        )
+    }
+
+    if (showVoicePicker) {
+        VoicePickerDialog(
+            voices = viewModel.speech.voices,
+            current = viewModel.settings.voiceName,
+            onSelect = { name ->
+                viewModel.setVoice(name)
+                showVoicePicker = false
+            },
+            onDismiss = { showVoicePicker = false }
+        )
+    }
+}
+
+@Composable
+private fun ParentTopBar(onClose: () -> Unit, narrow: Boolean) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Oat)
+            .statusBarsPadding()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = if (narrow) 0.dp else 8.dp,
+                    end = if (narrow) 2.dp else 16.dp,
+                    top = if (narrow) 2.dp else 8.dp,
+                    bottom = if (narrow) 2.dp else 8.dp
+                ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                onClick = onClose,
+                modifier = if (narrow) Modifier.size(34.dp) else Modifier
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back to the board",
+                    tint = Ink,
+                    modifier = if (narrow) Modifier.size(20.dp) else Modifier
+                )
+            }
+            if (!narrow) Spacer(Modifier.width(4.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Grown-ups",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = if (narrow) 14.sp else 20.sp,
+                    color = Ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!narrow) {
+                    Text(
+                        text = "Set up words, voice, and board",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        color = InkSoft
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ParentTabs(selectedTab: Int, onSelect: (Int) -> Unit, narrow: Boolean) {
+    if (narrow) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color(0xFFEFE8DA))
+                .padding(3.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            TabButton(
+                label = "My words",
+                selected = selectedTab == 0,
+                onClick = { onSelect(0) },
+                modifier = Modifier.fillMaxWidth(),
+                narrow = true
+            )
+            TabButton(
+                label = "Voice & board",
+                selected = selectedTab == 1,
+                onClick = { onSelect(1) },
+                modifier = Modifier.fillMaxWidth(),
+                narrow = true
+            )
+        }
+    } else {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color(0xFFEFE8DA))
+                .padding(4.dp)
+        ) {
+            TabButton(
+                label = "My words",
+                selected = selectedTab == 0,
+                onClick = { onSelect(0) },
+                modifier = Modifier.weight(1f)
+            )
+            TabButton(
+                label = "Voice & board",
+                selected = selectedTab == 1,
+                onClick = { onSelect(1) },
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun TabButton(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    narrow: Boolean = false
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) Ivory else Color.Transparent,
+        shadowElevation = if (selected) 1.dp else 0.dp
+    ) {
+        Box(
+            modifier = Modifier.padding(vertical = if (narrow) 6.dp else 10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                fontFamily = Nunito,
+                fontWeight = FontWeight.Bold,
+                fontSize = if (narrow) 13.sp else 15.sp,
+                color = if (selected) Sage else InkSoft
+            )
+        }
+    }
+}
+
+@Composable
+private fun MyWordsTab(
+    words: List<AacSymbol>,
+    onAdd: () -> Unit,
+    onEdit: (AacSymbol) -> Unit,
+    onDelete: (AacSymbol) -> Unit,
+    narrow: Boolean
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(if (narrow) 8.dp else 10.dp)
+    ) {
+        item {
+            if (narrow) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Your own words",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 16.sp,
+                        color = Ink
+                    )
+                    Button(
+                        onClick = onAdd,
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(containerColor = Sage, contentColor = Ivory),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(text = "Add a word", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                    }
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Your own words",
+                        style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
+                        color = Ink,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = onAdd,
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(containerColor = Sage, contentColor = Ivory),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(text = "Add a word", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                    }
+                }
+            }
+        }
+        item {
+            Text(
+                text = "Add family names, pets, or favourite things. Use an emoji or a photo from this phone.",
+                fontFamily = Nunito,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                color = InkSoft
+            )
+        }
+        if (words.isEmpty()) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = Ivory,
+                    border = BorderStroke(1.dp, Line),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(text = "⭐", fontSize = 34.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Text(text = "No words yet", style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = Ink)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Start with a family name, a pet, or a favourite food.",
+                            fontFamily = Nunito,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            color = InkSoft,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        } else {
+            items(words, key = { it.id }) { word ->
+                CustomWordRow(
+                    word = word,
+                    onEdit = { onEdit(word) },
+                    onDelete = { onDelete(word) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CustomWordRow(
+    word: AacSymbol,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = Ivory,
+        border = BorderStroke(1.dp, Line),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(VioletSoft),
+                contentAlignment = Alignment.Center
+            ) {
+                SymbolVisual(
+                    symbol = word,
+                    emojiSize = 28,
+                    corner = 16.dp,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = word.label,
+                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                    color = Ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = when {
+                        word.kind == SymbolKind.Phrase -> "Speaks right away"
+                        word.spoken != word.label -> "Says: ${word.spoken}"
+                        word.photoPath != null -> "Photo · adds to sentence"
+                        else -> "Adds to sentence"
+                    },
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    color = InkSoft,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconButton(onClick = onEdit, modifier = Modifier.size(42.dp)) {
+                Icon(
+                    imageVector = Icons.Filled.Edit,
+                    contentDescription = "Edit ${word.label}",
+                    tint = Sage,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            IconButton(onClick = onDelete, modifier = Modifier.size(42.dp)) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = "Remove ${word.label}",
+                    tint = Terracotta,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoiceTab(viewModel: MainViewModel, onOpenVoicePicker: () -> Unit, narrow: Boolean) {
+    val settings = viewModel.settings
+    val speech = viewModel.speech
+    val smallButtonPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(if (narrow) 8.dp else 12.dp)
+    ) {
+        item {
+            SettingsCard(title = "How the voice sounds", emoji = "🔊", narrow = narrow) {
+                if (speech.unavailable) {
+                    Text(
+                        text = "The voice is not ready on this phone. Check that a text-to-speech engine is installed and enabled in the phone settings.",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        color = Terracotta
+                    )
+                }
+                SliderRow(
+                    label = "Speed",
+                    leftHint = "Slower",
+                    rightHint = "Faster",
+                    value = settings.speechRate,
+                    range = 0.5f..1.4f,
+                    onChange = viewModel::setSpeechRate
+                )
+                SliderRow(
+                    label = "Pitch",
+                    leftHint = "Lower",
+                    rightHint = "Higher",
+                    value = settings.speechPitch,
+                    range = 0.7f..1.3f,
+                    onChange = viewModel::setSpeechPitch
+                )
+                val voiceLabel = settings.voiceName?.let { name ->
+                    speech.voices.firstOrNull { it.name == name }?.let { "${it.label} · ${it.sublabel}" } ?: name
+                } ?: "Phone default voice"
+                Text(
+                    text = "Voice: $voiceLabel",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    color = InkSoft,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (narrow) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(
+                            onClick = onOpenVoicePicker,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.5.dp, Line),
+                            contentPadding = smallButtonPadding,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(text = "Choose voice", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Ink)
+                        }
+                        Button(
+                            onClick = viewModel::speakTest,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Sage, contentColor = Ivory),
+                            contentPadding = smallButtonPadding,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(text = "Test voice", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = onOpenVoicePicker,
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.5.dp, Line),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text(text = "Choose voice", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Ink)
+                        }
+                        Button(
+                            onClick = viewModel::speakTest,
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Sage, contentColor = Ivory),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text(text = "Test voice", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            SettingsCard(title = "On the board", emoji = "🧩", narrow = narrow) {
+                SwitchRow(
+                    title = "Speak each word as it is tapped",
+                    subtitle = "Helpful for early learners. Turn off to let your child build a whole sentence first.",
+                    checked = settings.autoSpeakEachWord,
+                    onChange = viewModel::setAutoSpeakEachWord,
+                    narrow = narrow
+                )
+                HorizontalDivider(color = Line)
+                SwitchRow(
+                    title = "Bigger buttons",
+                    subtitle = "Shows fewer, larger picture cards on each row.",
+                    checked = settings.bigButtons,
+                    onChange = viewModel::setBigButtons,
+                    narrow = narrow
+                )
+            }
+        }
+        item {
+            SettingsCard(title = "Privacy", emoji = "🔒", narrow = narrow) {
+                Text(
+                    text = "Everything stays on this phone. Little Words has no accounts, no ads, and no internet access.",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (narrow) 12.sp else 15.sp,
+                    color = InkSoft
+                )
+            }
+        }
+        item {
+            SettingsCard(title = "About", emoji = "💬", narrow = narrow) {
+                Text(
+                    text = "Little Words 1.0\n160 picture words and 22 quick phrases are built in.",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (narrow) 12.sp else 15.sp,
+                    color = InkSoft
+                )
+                TextButton(
+                    onClick = { viewModel.showWelcomeAgain() },
+                    contentPadding = PaddingValues(0.dp)
+                ) {
+                    Text(
+                        text = "Show the welcome screen again",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = if (narrow) 12.sp else 15.sp,
+                        color = Sage
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsCard(
+    title: String,
+    emoji: String,
+    narrow: Boolean,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(if (narrow) 14.dp else 24.dp),
+        color = Ivory,
+        border = BorderStroke(1.dp, Line),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(if (narrow) 10.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (narrow) 8.dp else 10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = emoji, fontSize = if (narrow) 15.sp else 18.sp)
+                Spacer(Modifier.width(if (narrow) 4.dp else 8.dp))
+                Text(
+                    text = title,
+                    fontFamily = if (narrow) Nunito else null,
+                    fontWeight = if (narrow) FontWeight.ExtraBold else null,
+                    fontSize = if (narrow) 14.sp else androidx.compose.material3.MaterialTheme.typography.titleMedium.fontSize,
+                    color = Ink
+                )
+            }
+            content()
+        }
+    }
+}
+
+@Composable
+private fun SliderRow(
+    label: String,
+    leftHint: String,
+    rightHint: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    onChange: (Float) -> Unit
+) {
+    Column {
+        Text(
+            text = label,
+            fontFamily = Nunito,
+            fontWeight = FontWeight.Bold,
+            fontSize = 15.sp,
+            color = Ink
+        )
+        Slider(
+            value = value.coerceIn(range.start, range.endInclusive),
+            onValueChange = onChange,
+            valueRange = range,
+            colors = SliderDefaults.colors(
+                thumbColor = Sage,
+                activeTrackColor = Sage,
+                inactiveTrackColor = Line
+            )
+        )
+        Row {
+            Text(
+                text = leftHint,
+                fontFamily = Nunito,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.sp,
+                color = InkSoft,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = rightHint,
+                fontFamily = Nunito,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.sp,
+                color = InkSoft
+            )
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    narrow: Boolean
+) {
+    if (narrow) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable { onChange(!checked) }
+                .padding(vertical = 4.dp)
+        ) {
+            Text(
+                text = title,
+                fontFamily = Nunito,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                color = Ink
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                fontFamily = Nunito,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.sp,
+                color = InkSoft
+            )
+            Spacer(Modifier.height(4.dp))
+            Switch(
+                checked = checked,
+                onCheckedChange = onChange,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Ivory,
+                    checkedTrackColor = Sage,
+                    uncheckedThumbColor = Ivory,
+                    uncheckedTrackColor = Color(0xFFDCD3C2),
+                    uncheckedBorderColor = Line
+                )
+            )
+        }
+    } else {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable { onChange(!checked) }
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = Ink
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    color = InkSoft
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Switch(
+                checked = checked,
+                onCheckedChange = onChange,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Ivory,
+                    checkedTrackColor = Sage,
+                    uncheckedThumbColor = Ivory,
+                    uncheckedTrackColor = Color(0xFFDCD3C2),
+                    uncheckedBorderColor = Line
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun VoicePickerDialog(
+    voices: List<VoiceOption>,
+    current: String?,
+    onSelect: (String?) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Ivory,
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                text = "Choose a voice",
+                fontFamily = Nunito,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 22.sp,
+                color = Ink
+            )
+        },
+        text = {
+            if (voices.isEmpty()) {
+                Text(
+                    text = "No other English voices were found on this phone. You can install more voices in the phone's text-to-speech settings.",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    color = InkSoft
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 360.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    item {
+                        VoiceRow(
+                            label = "Phone default voice",
+                            sublabel = "Best choice for most families",
+                            selected = current == null,
+                            onClick = { onSelect(null) }
+                        )
+                    }
+                    items(voices, key = { it.name }) { voice ->
+                        VoiceRow(
+                            label = voice.label,
+                            sublabel = voice.sublabel,
+                            selected = current == voice.name,
+                            onClick = { onSelect(voice.name) }
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = "Close", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = InkSoft)
+            }
+        }
+    )
+}
+
+@Composable
+private fun VoiceRow(
+    label: String,
+    sublabel: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = onClick,
+            colors = RadioButtonDefaults.colors(selectedColor = Sage)
+        )
+        Spacer(Modifier.width(8.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                fontFamily = Nunito,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                color = Ink
+            )
+            Text(
+                text = sublabel,
+                fontFamily = Nunito,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp,
+                color = InkSoft,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
