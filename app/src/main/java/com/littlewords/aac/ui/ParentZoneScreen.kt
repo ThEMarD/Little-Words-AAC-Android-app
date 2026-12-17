@@ -797,14 +797,26 @@ private fun VoiceTab(viewModel: MainViewModel, onOpenVoicePicker: () -> Unit, na
                     color = InkSoft
                 )
                 Text(
-                    text = "Copyright (C) 2026 Marc Bourgoin\nFree software under the GNU General Public License, version 3. You can run, study, share, and modify it. This program comes with no warranty. See the LICENSE file for the full license text.",
+                    text = "Copyright (C) 2026 Marc Bourgoin\nFree software under the GNU General Public License, version 3. You can run, study, share, and modify it. This program comes with no warranty.",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = if (narrow) 12.sp else 15.sp,
                     color = InkSoft
                 )
+                TextButton(
+                    onClick = { uriHandler.openUri("https://www.gnu.org/licenses/gpl-3.0.html") },
+                    contentPadding = PaddingValues(0.dp)
+                ) {
+                    Text(
+                        text = "Read the full license (GPL v3)",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = if (narrow) 12.sp else 15.sp,
+                        color = Sage
+                    )
+                }
                 Text(
-                    text = "I have no plans to earn money from the app. If you want to say thank you with a donation, here is my PayPal:",
+                    text = "I made this app for parents with a child that has autistic spectrum disorder like I have, but educators and speech therapists are more than welcome to also use it if it helps! I have no plans to earn money from the app. If you want to say thank you with a donation, here is my PayPal:",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = if (narrow) 12.sp else 15.sp,
