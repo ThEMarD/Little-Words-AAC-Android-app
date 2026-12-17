@@ -797,21 +797,7 @@ private fun VoiceTab(viewModel: MainViewModel, onOpenVoicePicker: () -> Unit, na
                     color = InkSoft
                 )
                 Text(
-                    text = "Copyright (C) 2026 Marc Bourgoin",
-                    fontFamily = Nunito,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = if (narrow) 12.sp else 15.sp,
-                    color = InkSoft
-                )
-                Text(
-                    text = "I made this app for free use and released it under the GNU General Public License, version 3. Everyone has the freedom to run, study, share, and modify it.",
-                    fontFamily = Nunito,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = if (narrow) 12.sp else 15.sp,
-                    color = InkSoft
-                )
-                Text(
-                    text = "This program comes with no warranty. The full license text is in the README and the LICENSE file.",
+                    text = "Copyright (C) 2026 Marc Bourgoin\nFree software under the GNU General Public License, version 3. You can run, study, share, and modify it. This program comes with no warranty. See the LICENSE file for the full license text.",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = if (narrow) 12.sp else 15.sp,
