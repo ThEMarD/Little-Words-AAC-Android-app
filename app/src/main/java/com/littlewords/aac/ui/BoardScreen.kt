@@ -278,7 +278,7 @@ private fun NarrowBoard(
                 LazyVerticalGrid(
                     state = gridState,
                     columns = GridCells.Adaptive(minSize = if (big) 100.dp else 92.dp),
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
+                    contentPadding = PaddingValues(start = 4.dp, top = 2.dp, end = 7.dp, bottom = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.fillMaxSize()
@@ -1319,10 +1319,10 @@ private fun SpeakButton(
             disabledContentColor = InkSoft
         ),
         contentPadding = PaddingValues(
-            horizontal = if (tiny) 8.dp else if (dense) 14.dp else 22.dp
+            horizontal = if (tiny) 8.dp else if (dense) 14.dp else 18.dp
         )
     ) {
-        val iconSize = if (tiny) 16.dp else if (dense || isSpeaking) 18.dp else 22.dp
+        val iconSize = if (tiny) 16.dp else if (dense || isSpeaking) 18.dp else 20.dp
         val labelSize = if (tiny) 15.sp else if (dense) 17.sp else 19.sp
         val gap = if (tiny) 3.dp else 4.dp
         if (isSpeaking) {
@@ -1336,7 +1336,9 @@ private fun SpeakButton(
                 text = "Stop",
                 fontFamily = Nunito,
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = labelSize
+                fontSize = labelSize,
+                maxLines = 1,
+                softWrap = false
             )
         } else {
             Icon(
@@ -1349,7 +1351,9 @@ private fun SpeakButton(
                 text = "Speak",
                 fontFamily = Nunito,
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = labelSize
+                fontSize = labelSize,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }
