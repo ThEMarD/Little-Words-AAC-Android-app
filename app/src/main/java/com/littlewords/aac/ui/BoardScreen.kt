@@ -1337,8 +1337,7 @@ private fun SpeakButton(
                 fontFamily = Nunito,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = labelSize,
-                maxLines = 1,
-                softWrap = false
+                maxLines = 1
             )
         } else {
             Icon(
@@ -1352,8 +1351,7 @@ private fun SpeakButton(
                 fontFamily = Nunito,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = labelSize,
-                maxLines = 1,
-                softWrap = false
+                maxLines = 1
             )
         }
     }
