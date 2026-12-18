@@ -606,7 +606,11 @@ private fun MyWordsTab(
                         modifier = Modifier.padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(text = "⭐", fontSize = 34.sp)
+                        Text(
+                            text = "⭐",
+                            fontSize = 34.sp,
+                            modifier = Modifier.clearAndSetSemantics { }
+                        )
                         Spacer(Modifier.height(8.dp))
                         Text(text = "No words yet", style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = Ink)
                         Spacer(Modifier.height(4.dp))
@@ -801,7 +805,11 @@ private fun CategoriesTab(viewModel: MainViewModel, narrow: Boolean) {
                         modifier = Modifier.padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(text = "📁", fontSize = 34.sp)
+                        Text(
+                            text = "📁",
+                            fontSize = 34.sp,
+                            modifier = Modifier.clearAndSetSemantics { }
+                        )
                         Spacer(Modifier.height(8.dp))
                         Text(text = "No categories yet", style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = Ink)
                         Spacer(Modifier.height(4.dp))
@@ -926,7 +934,11 @@ private fun CategoryRow(
                     .background(paletteFor(category.id).background),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = category.emoji, fontSize = 28.sp)
+                Text(
+                    text = category.emoji,
+                    fontSize = 28.sp,
+                    modifier = Modifier.clearAndSetSemantics { }
+                )
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -1109,7 +1121,12 @@ private fun CategoryWordsDialog(viewModel: MainViewModel, categoryId: String, on
                 fontFamily = Nunito,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 22.sp,
-                color = Ink
+                color = Ink,
+                modifier = if (picking) {
+                    Modifier
+                } else {
+                    Modifier.clearAndSetSemantics { contentDescription = category.title }
+                }
             )
         },
         text = {
@@ -1151,7 +1168,9 @@ private fun CategoryWordsDialog(viewModel: MainViewModel, categoryId: String, on
                                                 color = Ink,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                                                modifier = Modifier
+                                                    .clearAndSetSemantics { contentDescription = word.label }
+                                                    .padding(horizontal = 9.dp, vertical = 5.dp)
                                             )
                                         }
                                     }
@@ -1176,7 +1195,11 @@ private fun CategoryWordsDialog(viewModel: MainViewModel, categoryId: String, on
                     groups.forEach { (cat, items) ->
                         item(key = "header_${cat.id}") {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(text = cat.emoji, fontSize = 16.sp)
+                                Text(
+                                    text = cat.emoji,
+                                    fontSize = 16.sp,
+                                    modifier = Modifier.clearAndSetSemantics { }
+                                )
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     text = cat.title,
@@ -1207,7 +1230,9 @@ private fun CategoryWordsDialog(viewModel: MainViewModel, categoryId: String, on
                                             color = Ink,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                                            modifier = Modifier
+                                                .clearAndSetSemantics { contentDescription = word.label }
+                                                .padding(horizontal = 9.dp, vertical = 5.dp)
                                         )
                                     }
                                 }
@@ -1751,7 +1776,11 @@ private fun SettingsCard(
             verticalArrangement = Arrangement.spacedBy(if (narrow) 8.dp else 10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = emoji, fontSize = if (narrow) 15.sp else 18.sp)
+                Text(
+                    text = emoji,
+                    fontSize = if (narrow) 15.sp else 18.sp,
+                    modifier = Modifier.clearAndSetSemantics { }
+                )
                 Spacer(Modifier.width(if (narrow) 4.dp else 8.dp))
                 Text(
                     text = title,
@@ -2048,7 +2077,11 @@ private fun BoardWordsDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(text = category.emoji, fontSize = 18.sp)
+                                Text(
+                                    text = category.emoji,
+                                    fontSize = 18.sp,
+                                    modifier = Modifier.clearAndSetSemantics { }
+                                )
                                 Spacer(Modifier.width(6.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
@@ -2095,7 +2128,9 @@ private fun BoardWordsDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                                             textDecoration = if (hidden) TextDecoration.LineThrough else null,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                                            modifier = Modifier
+                                                .clearAndSetSemantics { contentDescription = word.label }
+                                                .padding(horizontal = 9.dp, vertical = 5.dp)
                                         )
                                     }
                                 }

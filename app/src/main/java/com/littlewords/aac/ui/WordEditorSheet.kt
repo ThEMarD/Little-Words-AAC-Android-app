@@ -342,7 +342,9 @@ fun WordEditorSheet(
                                 color = Ink,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                modifier = Modifier
+                                    .clearAndSetSemantics { contentDescription = option.title }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
                             )
                         }
                     }
