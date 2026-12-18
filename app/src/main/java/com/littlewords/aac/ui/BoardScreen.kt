@@ -296,14 +296,18 @@ private fun NarrowBoard(
                 contentPadding = PaddingValues(vertical = 1.dp)
             ) {
                 itemsIndexed(viewModel.categories, key = { _, category -> category.id }) { _, category ->
-                    val selected = !viewModel.quickCoreActive && category.id == viewModel.selectedCategoryId
+                    val isSelected = !viewModel.quickCoreActive && category.id == viewModel.selectedCategoryId
                     val palette = paletteFor(category.id)
                     Surface(
                         onClick = { viewModel.selectCategory(category.id) },
                         shape = RoundedCornerShape(50),
-                        color = if (selected) palette.accent else Ivory,
-                        contentColor = if (selected) Ivory else Ink,
-                        border = if (selected) null else BorderStroke(1.dp, Line)
+                        color = if (isSelected) palette.accent else Ivory,
+                        contentColor = if (isSelected) Ivory else Ink,
+                        border = if (isSelected) null else BorderStroke(1.dp, Line),
+                        modifier = Modifier.semantics {
+                            contentDescription = category.title
+                            selected = isSelected
+                        }
                     ) {
                         Box(
                             modifier = Modifier.size(36.dp),
@@ -359,7 +363,7 @@ private fun NarrowBoard(
 private fun LockIconButton(onClick: () -> Unit, color: Color, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.semantics { contentDescription = "Grown-ups" },
         shape = RoundedCornerShape(50),
         color = color,
         border = BorderStroke(1.dp, Line)
@@ -370,7 +374,7 @@ private fun LockIconButton(onClick: () -> Unit, color: Color, modifier: Modifier
         ) {
             Icon(
                 imageVector = Icons.Filled.Lock,
-                contentDescription = "Grown-ups",
+                contentDescription = null,
                 tint = InkSoft,
                 modifier = Modifier.size(16.dp)
             )
@@ -1564,7 +1568,9 @@ private fun BackspaceButton(
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(if (tiny) 38.dp else if (dense) 44.dp else 54.dp),
+        modifier = modifier
+            .height(if (tiny) 38.dp else if (dense) 44.dp else 54.dp)
+            .semantics { contentDescription = "Backspace" },
         shape = RoundedCornerShape(if (dense || tiny) 14.dp else 18.dp),
         contentPadding = PaddingValues(
             horizontal = if (tiny) 6.dp else if (dense) 10.dp else 14.dp

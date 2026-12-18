@@ -25,6 +25,36 @@ import androidx.compose.ui.unit.sp
 import com.littlewords.aac.data.AacSymbol
 import java.io.File
 
+private val EmojiLabels = mapOf(
+    "⭐" to "Star",
+    "👵" to "Grandma",
+    "👴" to "Grandpa",
+    "👶" to "Baby",
+    "🧒" to "Child",
+    "👩" to "Woman",
+    "👨" to "Man",
+    "👪" to "Family",
+    "🐶" to "Dog",
+    "🐱" to "Cat",
+    "🐰" to "Rabbit",
+    "🧸" to "Teddy bear",
+    "🍎" to "Apple",
+    "🍼" to "Bottle",
+    "🚗" to "Car",
+    "🎵" to "Music",
+    "🏊" to "Swim",
+    "🌈" to "Rainbow",
+    "💛" to "Yellow heart",
+    "🏫" to "School",
+    "🛝" to "Slide",
+    "📁" to "Folder",
+    "🏠" to "Home",
+    "🛏️" to "Bed",
+    "📚" to "Books"
+)
+
+internal fun emojiLabel(emoji: String): String = EmojiLabels[emoji] ?: "Picture"
+
 @Composable
 fun BrandMark(size: Dp = 40.dp) {
     val dot = size * 0.15f
