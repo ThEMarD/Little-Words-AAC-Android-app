@@ -65,6 +65,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
@@ -276,25 +277,40 @@ private fun NarrowBoard(
             modifier = Modifier.fillMaxWidth(),
             tiny = true
         )
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            contentPadding = PaddingValues(vertical = 1.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            itemsIndexed(viewModel.categories, key = { _, category -> category.id }) { _, category ->
-                val selected = category.id == viewModel.selectedCategoryId
-                val palette = paletteFor(category.id)
-                Surface(
-                    onClick = { viewModel.selectCategory(category.id) },
-                    shape = RoundedCornerShape(50),
-                    color = if (selected) palette.accent else Ivory,
-                    contentColor = if (selected) Ivory else Ink,
-                    border = if (selected) null else BorderStroke(1.dp, Line)
-                ) {
-                    Box(
-                        modifier = Modifier.size(36.dp),
-                        contentAlignment = Alignment.Center
+            if (viewModel.showQuickCore) {
+                QuickCoreButton(
+                    active = viewModel.quickCoreActive,
+                    returnCategory = viewModel.selectedCategory,
+                    onClick = viewModel::toggleQuickCore,
+                    iconOnly = true
+                )
+            }
+            LazyRow(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                contentPadding = PaddingValues(vertical = 1.dp)
+            ) {
+                itemsIndexed(viewModel.categories, key = { _, category -> category.id }) { _, category ->
+                    val selected = !viewModel.quickCoreActive && category.id == viewModel.selectedCategoryId
+                    val palette = paletteFor(category.id)
+                    Surface(
+                        onClick = { viewModel.selectCategory(category.id) },
+                        shape = RoundedCornerShape(50),
+                        color = if (selected) palette.accent else Ivory,
+                        contentColor = if (selected) Ivory else Ink,
+                        border = if (selected) null else BorderStroke(1.dp, Line)
                     ) {
-                        Text(text = category.emoji, fontSize = 17.sp)
+                        Box(
+                            modifier = Modifier.size(36.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(text = category.emoji, fontSize = 17.sp)
+                        }
                     }
                 }
             }
@@ -302,8 +318,9 @@ private fun NarrowBoard(
         if (symbols.isEmpty()) {
             EmptyMyWords(
                 onOpenParent = onOpenParent,
-                myWords = viewModel.selectedCategoryId == CATEGORY_MINE,
-                customCategory = viewModel.customCategories.any { it.id == viewModel.selectedCategoryId }
+                myWords = !viewModel.quickCoreActive && viewModel.selectedCategoryId == CATEGORY_MINE,
+                customCategory = !viewModel.quickCoreActive &&
+                    viewModel.customCategories.any { it.id == viewModel.selectedCategoryId }
             )
         } else {
             val gridState = rememberLazyGridState()
@@ -838,19 +855,52 @@ private fun BoardBody(
         }
 
         if (!tiny) {
-            CategoryRail(
-                categories = viewModel.categories,
-                selectedId = viewModel.selectedCategoryId,
-                onSelect = viewModel::selectCategory,
-                compact = compact
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = if (compact) 8.dp else 16.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)
+            ) {
+                if (viewModel.showQuickCore) {
+                    QuickCoreButton(
+                        active = viewModel.quickCoreActive,
+                        returnCategory = viewModel.selectedCategory,
+                        onClick = viewModel::toggleQuickCore,
+                        compact = compact
+                    )
+                }
+                CategoryRail(
+                    categories = viewModel.categories,
+                    selectedId = if (viewModel.quickCoreActive) null else viewModel.selectedCategoryId,
+                    onSelect = viewModel::selectCategory,
+                    compact = compact,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(end = if (compact) 8.dp else 16.dp)
+                )
+            }
+        } else if (viewModel.quickCoreActive) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                QuickCoreButton(
+                    active = true,
+                    returnCategory = viewModel.selectedCategory,
+                    onClick = viewModel::toggleQuickCore,
+                    iconOnly = true
+                )
+            }
         }
 
         if (symbols.isEmpty()) {
             EmptyMyWords(
                 onOpenParent = onOpenParent,
-                myWords = viewModel.selectedCategoryId == CATEGORY_MINE,
-                customCategory = viewModel.customCategories.any { it.id == viewModel.selectedCategoryId }
+                myWords = !viewModel.quickCoreActive && viewModel.selectedCategoryId == CATEGORY_MINE,
+                customCategory = !viewModel.quickCoreActive &&
+                    viewModel.customCategories.any { it.id == viewModel.selectedCategoryId }
             )
         } else {
             val gridState = rememberLazyGridState()
@@ -992,14 +1042,59 @@ private fun BoardTopBar(
 }
 
 @Composable
+private fun QuickCoreButton(
+    active: Boolean,
+    returnCategory: BoardCategory?,
+    onClick: () -> Unit,
+    compact: Boolean = false,
+    iconOnly: Boolean = false
+) {
+    val returnTitle = returnCategory?.title ?: "board"
+    val description = if (active) "Back to $returnTitle" else "Core words"
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = if (active) SageSoft else Ivory,
+        border = BorderStroke(if (active) 1.5.dp else 1.dp, if (active) Sage else Line),
+        modifier = Modifier.semantics { contentDescription = description }
+    ) {
+        if (iconOnly) {
+            Box(
+                modifier = Modifier.size(36.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = if (active) "↩" else "🗣️", fontSize = 17.sp)
+            }
+        } else {
+            Text(
+                text = if (active) "↩ Back to $returnTitle" else "🗣️ Core words",
+                fontFamily = Nunito,
+                fontWeight = FontWeight.Bold,
+                fontSize = if (compact) 13.sp else 15.sp,
+                color = if (active) Sage else Ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(
+                    horizontal = if (compact) 10.dp else 14.dp,
+                    vertical = if (compact) 7.dp else 9.dp
+                )
+            )
+        }
+    }
+}
+
+@Composable
 private fun CategoryRail(
     categories: List<BoardCategory>,
-    selectedId: String,
+    selectedId: String?,
     onSelect: (String) -> Unit,
-    compact: Boolean
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues
 ) {
     LazyRow(
-        contentPadding = PaddingValues(horizontal = if (compact) 8.dp else 16.dp, vertical = 4.dp),
+        modifier = modifier,
+        contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)
     ) {
         itemsIndexed(categories, key = { _, category -> category.id }) { _, category ->

@@ -58,6 +58,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var selectedCategoryId by mutableStateOf(CATEGORY_CORE)
         private set
+    var quickCoreActive by mutableStateOf(false)
+        private set
+    val showQuickCore: Boolean
+        get() = quickCoreActive || (selectedCategoryId != CATEGORY_CORE && selectedCategoryId != CATEGORY_ALL)
+    val selectedCategory: BoardCategory?
+        get() = categories.firstOrNull { it.id == selectedCategoryId }
     var sentence by mutableStateOf(listOf<AacSymbol>())
         private set
     private val undoStack = mutableStateListOf<List<AacSymbol>>()
@@ -83,10 +89,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun wordsInCategory(categoryId: String): List<AacSymbol> =
         allWords().filter { it.categoryId == categoryId }
 
-    fun selectedSymbols(): List<AacSymbol> = when (selectedCategoryId) {
-        CATEGORY_ALL -> allSymbols()
-        CATEGORY_MINE -> customWords.filter { it.categoryId == CATEGORY_MINE }
-        else -> allSymbols().filter { it.categoryId == selectedCategoryId }
+    fun selectedSymbols(): List<AacSymbol> {
+        val categoryId = if (quickCoreActive) CATEGORY_CORE else selectedCategoryId
+        return when (categoryId) {
+            CATEGORY_ALL -> allSymbols()
+            CATEGORY_MINE -> customWords.filter { it.categoryId == CATEGORY_MINE }
+            else -> allSymbols().filter { it.categoryId == categoryId }
+        }
     }
 
     private fun applySpeechSettings() {
@@ -129,6 +138,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectCategory(categoryId: String) {
         selectedCategoryId = categoryId
+        quickCoreActive = false
+    }
+
+    fun toggleQuickCore() {
+        quickCoreActive = !quickCoreActive
     }
 
     fun onSymbolTapped(symbol: AacSymbol) {
@@ -232,6 +246,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (hidden && selectedCategoryId == categoryId) {
             selectedCategoryId = categories.firstOrNull { it.id in BoardContent.hideableCategoryIds }?.id
                 ?: CATEGORY_ALL
+            quickCoreActive = false
         }
     }
 
@@ -282,7 +297,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             customWords = updatedWords
             repository.saveCustomWords(updatedWords)
         }
-        if (selectedCategoryId == categoryId) selectedCategoryId = CATEGORY_ALL
+        if (selectedCategoryId == categoryId) {
+            selectedCategoryId = CATEGORY_ALL
+            quickCoreActive = false
+        }
     }
 
     fun assignWordToCategory(wordId: String, categoryId: String) {
@@ -425,6 +443,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 customWords = backup.words
                 customCategories = backup.categories
                 wordCategoryOverrides = backup.wordCategories
+                quickCoreActive = false
                 if (categories.none { it.id == selectedCategoryId }) {
                     selectedCategoryId = CATEGORY_ALL
                 }
