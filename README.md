@@ -108,7 +108,8 @@ LICENSE                    GNU General Public License v3.0
 - Custom photos are scaled down, compressed, and saved in the app's private
   `word_photos` folder.
 - The app has no network permission. Uninstalling the app removes its stored
-  words, settings, and photos.
+  words, settings, and photos. Grown-ups shows a reminder to save a backup when
+  no backup has been saved yet or the last one is more than 30 days old.
 
 ## Fonts
 

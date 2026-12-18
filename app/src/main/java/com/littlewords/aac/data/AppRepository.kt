@@ -50,6 +50,9 @@ class AppRepository(context: Context) {
         prefs.edit().also { putSettings(it, settings) }.apply()
     }
 
+    fun loadLastBackupTime(): Long? =
+        prefs.getLong(KEY_LAST_BACKUP_TIME, 0L).takeIf { it > 0L }
+
     private fun putSettings(editor: SharedPreferences.Editor, settings: AppSettings): SharedPreferences.Editor =
         editor
             .putBoolean(KEY_WELCOME_SEEN, settings.welcomeSeen)
@@ -186,6 +189,7 @@ class AppRepository(context: Context) {
                 zip.closeEntry()
             }
         }
+        prefs.edit().putLong(KEY_LAST_BACKUP_TIME, System.currentTimeMillis()).apply()
         return BackupStats(wordCount = words.size, photoCount = photos.size)
     }
 
@@ -359,5 +363,6 @@ class AppRepository(context: Context) {
         const val KEY_HIDDEN_CATEGORIES = "hidden_categories"
         const val KEY_HIDDEN_WORDS = "hidden_words"
         const val KEY_CUSTOM_WORDS = "custom_words"
+        const val KEY_LAST_BACKUP_TIME = "last_backup_time"
     }
 }

@@ -42,6 +42,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var customWords by mutableStateOf(repository.loadCustomWords())
         private set
+    var lastBackupTime by mutableStateOf(repository.loadLastBackupTime())
+        private set
     var showGate by mutableStateOf(false)
         private set
     var selectedCategoryId by mutableStateOf(CATEGORY_CORE)
@@ -260,6 +262,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val result = withContext(Dispatchers.IO) {
                 runCatching { repository.exportBackup(uri, settings, customWords) }
             }
+            result.onSuccess { lastBackupTime = repository.loadLastBackupTime() }
             onResult(result)
         }
     }

@@ -928,6 +928,9 @@ private fun VoiceTab(
     }
 }
 
+private const val BACKUP_REMINDER_DAYS = 30
+private const val BACKUP_REMINDER_INTERVAL_MS = BACKUP_REMINDER_DAYS * 24L * 60 * 60 * 1000
+
 @Composable
 private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
     var busy by remember { mutableStateOf(false) }
@@ -961,6 +964,14 @@ private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
         if (uri != null) pendingRestore = uri
     }
 
+    val lastBackup = viewModel.lastBackupTime
+    val reminder = when {
+        lastBackup == null -> "No backup saved yet."
+        System.currentTimeMillis() - lastBackup >= BACKUP_REMINDER_INTERVAL_MS ->
+            "Your last backup was more than $BACKUP_REMINDER_DAYS days ago."
+        else -> null
+    }?.let { "$it Save a backup so you do not lose your words and settings if you uninstall the app." }
+
     SettingsCard(title = "Backup", emoji = "💾", narrow = narrow) {
         Text(
             text = "Save your settings, your own words, and their photos to a backup file. Restore the file on this tablet or a new one.",
@@ -969,6 +980,25 @@ private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
             fontSize = if (narrow) 12.sp else 15.sp,
             color = InkSoft
         )
+        if (reminder != null) {
+            Surface(
+                shape = RoundedCornerShape(if (narrow) 10.dp else 12.dp),
+                color = HoneySoft,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = reminder,
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = textSize,
+                    color = HoneyInk,
+                    modifier = Modifier.padding(
+                        horizontal = if (narrow) 8.dp else 12.dp,
+                        vertical = if (narrow) 6.dp else 8.dp
+                    )
+                )
+            }
+        }
         if (message.isNotEmpty()) {
             Text(
                 text = message,
