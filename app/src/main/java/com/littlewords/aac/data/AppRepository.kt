@@ -25,6 +25,8 @@ data class BackupStats(
 data class ImportedBackup(
     val settings: AppSettings,
     val words: List<AacSymbol>,
+    val categories: List<BoardCategory>,
+    val wordCategories: Map<String, String>,
     val stats: BackupStats
 )
 
@@ -67,6 +69,7 @@ class AppRepository(context: Context) {
 
     fun loadCustomWords(): List<AacSymbol> {
         val raw = prefs.getString(KEY_CUSTOM_WORDS, null) ?: return emptyList()
+        val customCategoryIds = loadCustomCategories().map { it.id }.toSet()
         return runCatching {
             val array = JSONArray(raw)
             buildList {
@@ -81,7 +84,7 @@ class AppRepository(context: Context) {
                             label = label,
                             emoji = obj.optString("emoji").ifBlank { "⭐" },
                             spoken = spoken,
-                            categoryId = CATEGORY_MINE,
+                            categoryId = customWordCategoryId(obj.optString("categoryId"), customCategoryIds),
                             kind = if (obj.optBoolean("speakImmediately", false)) SymbolKind.Phrase else SymbolKind.Word,
                             photoPath = obj.optString("photoPath").ifBlank { null }
                         )
@@ -94,6 +97,88 @@ class AppRepository(context: Context) {
     fun saveCustomWords(words: List<AacSymbol>) {
         prefs.edit().putString(KEY_CUSTOM_WORDS, customWordsJson(words)).apply()
     }
+
+    fun loadCustomCategories(): List<BoardCategory> {
+        val raw = prefs.getString(KEY_CUSTOM_CATEGORIES, null) ?: return emptyList()
+        return runCatching { parseCategories(JSONArray(raw)) }.getOrDefault(emptyList())
+    }
+
+    fun saveCustomCategories(categories: List<BoardCategory>) {
+        prefs.edit().putString(KEY_CUSTOM_CATEGORIES, categoriesToJson(categories).toString()).apply()
+    }
+
+    fun loadWordCategoryOverrides(): Map<String, String> {
+        val raw = prefs.getString(KEY_WORD_CATEGORIES, null) ?: return emptyMap()
+        val categoryIds = loadCustomCategories().map { it.id }.toSet()
+        return runCatching {
+            parseWordCategoryOverrides(JSONObject(raw), categoryIds)
+        }.getOrDefault(emptyMap())
+    }
+
+    fun saveWordCategoryOverrides(overrides: Map<String, String>) {
+        prefs.edit().putString(KEY_WORD_CATEGORIES, wordOverridesToJson(overrides).toString()).apply()
+    }
+
+    private fun customWordCategoryId(saved: String, customCategoryIds: Set<String>): String =
+        if (saved == CATEGORY_MINE || saved in customCategoryIds) saved else CATEGORY_MINE
+
+    private fun parseCategories(array: JSONArray?): List<BoardCategory> {
+        if (array == null) return emptyList()
+        val builtInIds = BoardContent.categories.map { it.id }.toSet()
+        val seen = mutableSetOf<String>()
+        return buildList {
+            for (i in 0 until array.length()) {
+                val obj = array.optJSONObject(i) ?: continue
+                val id = obj.optString("id").trim()
+                val title = obj.optString("title").trim().take(MAX_CATEGORY_TITLE)
+                if (id.isEmpty() || title.isEmpty() || id in builtInIds || !seen.add(id)) continue
+                add(
+                    BoardCategory(
+                        id = id,
+                        title = title,
+                        emoji = obj.optString("emoji").trim().ifBlank { "📁" }
+                    )
+                )
+            }
+        }
+    }
+
+    private fun categoriesToJson(categories: List<BoardCategory>): JSONArray {
+        val array = JSONArray()
+        categories.forEach { category ->
+            array.put(
+                JSONObject().apply {
+                    put("id", category.id)
+                    put("title", category.title)
+                    put("emoji", category.emoji)
+                }
+            )
+        }
+        return array
+    }
+
+    private fun parseWordCategoryOverrides(obj: JSONObject?, categoryIds: Set<String>): Map<String, String> {
+        if (obj == null) return emptyMap()
+        return buildMap {
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val wordId = keys.next()
+                val categoryId = obj.optString(wordId)
+                if (wordId in BoardContent.builtInIds && categoryId in categoryIds) put(wordId, categoryId)
+            }
+        }
+    }
+
+    private fun wordOverridesToJson(overrides: Map<String, String>): JSONObject =
+        JSONObject().apply {
+            overrides.toSortedMap().forEach { (wordId, categoryId) -> put(wordId, categoryId) }
+        }
+
+    private fun putCustomCategories(editor: SharedPreferences.Editor, categories: List<BoardCategory>): SharedPreferences.Editor =
+        editor.putString(KEY_CUSTOM_CATEGORIES, categoriesToJson(categories).toString())
+
+    private fun putWordCategoryOverrides(editor: SharedPreferences.Editor, overrides: Map<String, String>): SharedPreferences.Editor =
+        editor.putString(KEY_WORD_CATEGORIES, wordOverridesToJson(overrides).toString())
 
     fun loadRecentSentences(): List<RecentSentence> {
         val raw = prefs.getString(KEY_RECENT_SENTENCES, null) ?: return emptyList()
@@ -156,6 +241,7 @@ class AppRepository(context: Context) {
                     put("spoken", word.spoken)
                     put("photoPath", word.photoPath ?: "")
                     put("speakImmediately", word.kind == SymbolKind.Phrase)
+                    put("categoryId", word.categoryId)
                 }
             )
         }
@@ -199,7 +285,13 @@ class AppRepository(context: Context) {
         runCatching { File(path).delete() }
     }
 
-    fun exportBackup(uri: Uri, settings: AppSettings, words: List<AacSymbol>): BackupStats {
+    fun exportBackup(
+        uri: Uri,
+        settings: AppSettings,
+        words: List<AacSymbol>,
+        categories: List<BoardCategory>,
+        wordCategories: Map<String, String>
+    ): BackupStats {
         val photos = mutableListOf<Pair<String, File>>()
         val seenNames = mutableSetOf<String>()
         val wordArray = JSONArray()
@@ -210,6 +302,7 @@ class AppRepository(context: Context) {
                 put("emoji", word.emoji)
                 put("spoken", word.spoken)
                 put("speakImmediately", word.kind == SymbolKind.Phrase)
+                put("categoryId", word.categoryId)
             }
             val photoFile = word.photoPath?.let { File(it) }
             if (photoFile != null && photoFile.isFile && isSafeFileName(photoFile.name)) {
@@ -224,6 +317,8 @@ class AppRepository(context: Context) {
             put("app", BACKUP_APP_NAME)
             put("settings", settingsToJson(settings))
             put("words", wordArray)
+            put("categories", categoriesToJson(categories))
+            put("wordCategories", wordOverridesToJson(wordCategories))
         }
         val stream = appContext.contentResolver.openOutputStream(uri, "wt") ?: error("Cannot open the file")
         ZipOutputStream(BufferedOutputStream(stream)).use { zip ->
@@ -268,6 +363,9 @@ class AppRepository(context: Context) {
         if (root.optString("app") != BACKUP_APP_NAME) error("Not a Little Words backup")
 
         val settings = settingsFromJson(root.optJSONObject("settings"))
+        val categories = parseCategories(root.optJSONArray("categories"))
+        val categoryIds = categories.map { it.id }.toSet()
+        val wordCategoryOverrides = parseWordCategoryOverrides(root.optJSONObject("wordCategories"), categoryIds)
         val wordArray = root.optJSONArray("words") ?: JSONArray()
         val parsedWords = buildList {
             for (i in 0 until wordArray.length()) {
@@ -281,7 +379,7 @@ class AppRepository(context: Context) {
                         label = label,
                         emoji = obj.optString("emoji").ifBlank { "⭐" },
                         spoken = obj.optString("spoken").ifBlank { label },
-                        categoryId = CATEGORY_MINE,
+                        categoryId = customWordCategoryId(obj.optString("categoryId"), categoryIds),
                         kind = if (obj.optBoolean("speakImmediately", false)) SymbolKind.Phrase else SymbolKind.Word,
                         photoPath = photoName
                     )
@@ -314,6 +412,8 @@ class AppRepository(context: Context) {
             }
             val saved = prefs.edit().also { editor ->
                 putCustomWords(editor, words)
+                putCustomCategories(editor, categories)
+                putWordCategoryOverrides(editor, wordCategoryOverrides)
                 putSettings(editor, settings)
             }.commit()
             if (!saved) error("Could not save the backup")
@@ -323,6 +423,8 @@ class AppRepository(context: Context) {
             return ImportedBackup(
                 settings = settings,
                 words = words,
+                categories = categories,
+                wordCategories = wordCategoryOverrides,
                 stats = BackupStats(wordCount = words.size, photoCount = newPaths.size)
             )
         } catch (e: Exception) {
@@ -412,5 +514,8 @@ class AppRepository(context: Context) {
         const val KEY_CUSTOM_WORDS = "custom_words"
         const val KEY_LAST_BACKUP_TIME = "last_backup_time"
         const val KEY_RECENT_SENTENCES = "recent_sentences"
+        const val KEY_CUSTOM_CATEGORIES = "custom_categories"
+        const val KEY_WORD_CATEGORIES = "word_categories"
+        const val MAX_CATEGORY_TITLE = 24
     }
 }

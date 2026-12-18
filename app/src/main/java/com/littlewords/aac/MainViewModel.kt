@@ -34,8 +34,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val speech = SpeechController(application)
 
     val categories: List<BoardCategory>
-        get() = BoardContent.categories.filter {
-            it.id !in BoardContent.hideableCategoryIds || it.id !in settings.hiddenCategories
+        get() {
+            val builtIn = BoardContent.categories.filter {
+                it.id != CATEGORY_MINE && (it.id !in BoardContent.hideableCategoryIds || it.id !in settings.hiddenCategories)
+            }
+            val mine = BoardContent.categories.first { it.id == CATEGORY_MINE }
+            return builtIn + customCategories + mine
         }
 
     var screen by mutableStateOf(if (repository.loadSettings().welcomeSeen) Screen.Board else Screen.Welcome)
@@ -43,6 +47,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     var settings by mutableStateOf(repository.loadSettings())
         private set
     var customWords by mutableStateOf(repository.loadCustomWords())
+        private set
+    var customCategories by mutableStateOf(repository.loadCustomCategories())
+        private set
+    var wordCategoryOverrides by mutableStateOf(repository.loadWordCategoryOverrides())
         private set
     var lastBackupTime by mutableStateOf(repository.loadLastBackupTime())
         private set
@@ -61,13 +69,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         applySpeechSettings()
     }
 
+    private fun withMovedCategory(symbol: AacSymbol): AacSymbol {
+        val categoryId = wordCategoryOverrides[symbol.id] ?: return symbol
+        return symbol.copy(categoryId = categoryId)
+    }
+
+    fun allWords(): List<AacSymbol> =
+        BoardContent.all.map(::withMovedCategory) + customWords
+
     fun allSymbols(): List<AacSymbol> =
-        BoardContent.all.filterNot { settings.hides(it) } + customWords
+        allWords().filterNot { settings.hides(it) }
+
+    fun wordsInCategory(categoryId: String): List<AacSymbol> =
+        allWords().filter { it.categoryId == categoryId }
 
     fun selectedSymbols(): List<AacSymbol> = when (selectedCategoryId) {
         CATEGORY_ALL -> allSymbols()
-        CATEGORY_MINE -> customWords
-        else -> BoardContent.symbolsFor(selectedCategoryId).filterNot { settings.hides(it) }
+        CATEGORY_MINE -> customWords.filter { it.categoryId == CATEGORY_MINE }
+        else -> allSymbols().filter { it.categoryId == selectedCategoryId }
     }
 
     private fun applySpeechSettings() {
@@ -226,6 +245,84 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         persistSettings(settings.copy(hiddenCategories = emptySet(), hiddenWords = emptySet()))
     }
 
+    fun saveCustomCategory(id: String?, title: String, emoji: String) {
+        val cleanTitle = title.trim().take(24)
+        val cleanEmoji = emoji.trim().ifEmpty { "📁" }
+        if (cleanTitle.isEmpty()) return
+        if (customCategories.any { it.id != id && it.title.equals(cleanTitle, ignoreCase = true) }) return
+        if (id == null) {
+            val updated = customCategories + BoardCategory("cat_${UUID.randomUUID()}", cleanTitle, cleanEmoji)
+            customCategories = updated
+            repository.saveCustomCategories(updated)
+        } else {
+            val index = customCategories.indexOfFirst { it.id == id }
+            if (index < 0) return
+            val updated = customCategories.toMutableList().also {
+                it[index] = BoardCategory(id, cleanTitle, cleanEmoji)
+            }
+            customCategories = updated
+            repository.saveCustomCategories(updated)
+        }
+    }
+
+    fun deleteCustomCategory(categoryId: String) {
+        if (customCategories.none { it.id == categoryId }) return
+        val updatedCategories = customCategories.filterNot { it.id == categoryId }
+        customCategories = updatedCategories
+        repository.saveCustomCategories(updatedCategories)
+        if (categoryId in wordCategoryOverrides.values) {
+            val updatedOverrides = wordCategoryOverrides.filterValues { it != categoryId }
+            wordCategoryOverrides = updatedOverrides
+            repository.saveWordCategoryOverrides(updatedOverrides)
+        }
+        if (customWords.any { it.categoryId == categoryId }) {
+            val updatedWords = customWords.map {
+                if (it.categoryId == categoryId) it.copy(categoryId = CATEGORY_MINE) else it
+            }
+            customWords = updatedWords
+            repository.saveCustomWords(updatedWords)
+        }
+        if (selectedCategoryId == categoryId) selectedCategoryId = CATEGORY_ALL
+    }
+
+    fun assignWordToCategory(wordId: String, categoryId: String) {
+        if (customCategories.none { it.id == categoryId }) return
+        if (wordId in BoardContent.builtInIds) {
+            if (wordCategoryOverrides[wordId] == categoryId) return
+            val updated = wordCategoryOverrides + (wordId to categoryId)
+            wordCategoryOverrides = updated
+            repository.saveWordCategoryOverrides(updated)
+            if (wordId in settings.hiddenWords) {
+                persistSettings(settings.copy(hiddenWords = settings.hiddenWords - wordId))
+            }
+            return
+        }
+        val index = customWords.indexOfFirst { it.id == wordId }
+        if (index < 0 || customWords[index].categoryId == categoryId) return
+        val updated = customWords.toMutableList().also {
+            it[index] = it[index].copy(categoryId = categoryId)
+        }
+        customWords = updated
+        repository.saveCustomWords(updated)
+    }
+
+    fun resetWordCategory(wordId: String) {
+        if (wordId in BoardContent.builtInIds) {
+            if (wordId !in wordCategoryOverrides) return
+            val updated = wordCategoryOverrides - wordId
+            wordCategoryOverrides = updated
+            repository.saveWordCategoryOverrides(updated)
+            return
+        }
+        val index = customWords.indexOfFirst { it.id == wordId }
+        if (index < 0 || customWords[index].categoryId == CATEGORY_MINE) return
+        val updated = customWords.toMutableList().also {
+            it[index] = it[index].copy(categoryId = CATEGORY_MINE)
+        }
+        customWords = updated
+        repository.saveCustomWords(updated)
+    }
+
     fun resetVoiceSettings() {
         val defaults = AppSettings()
         persistSettings(
@@ -253,7 +350,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             label = label,
             emoji = input.emoji.ifBlank { "⭐" },
             spoken = spoken,
-            categoryId = CATEGORY_MINE,
+            categoryId = customCategories.firstOrNull { it.id == input.categoryId }?.id ?: CATEGORY_MINE,
             kind = if (input.speakImmediately) SymbolKind.Phrase else SymbolKind.Word,
             photoPath = input.photoPath
         )
@@ -297,7 +394,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun exportBackup(uri: Uri, onResult: (Result<BackupStats>) -> Unit) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { repository.exportBackup(uri, settings, customWords) }
+                runCatching {
+                    repository.exportBackup(uri, settings, customWords, customCategories, wordCategoryOverrides)
+                }
             }
             result.onSuccess { lastBackupTime = repository.loadLastBackupTime() }
             onResult(result)
@@ -312,6 +411,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             result.onSuccess { backup ->
                 settings = backup.settings
                 customWords = backup.words
+                customCategories = backup.categories
+                wordCategoryOverrides = backup.wordCategories
+                if (categories.none { it.id == selectedCategoryId }) {
+                    selectedCategoryId = CATEGORY_ALL
+                }
                 sentence = emptyList()
                 undoStack.clear()
                 applySpeechSettings()

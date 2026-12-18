@@ -344,7 +344,8 @@ fun WordEditorSheet(
                                 spoken = spoken.trim().ifEmpty { cleanLabel },
                                 emoji = emoji,
                                 photoPath = photoPath,
-                                speakImmediately = speakNow
+                                speakImmediately = speakNow,
+                                categoryId = initial?.categoryId ?: CATEGORY_MINE
                             )
                         )
                         onDismiss()

@@ -83,7 +83,10 @@ import com.littlewords.aac.MainViewModel
 import com.littlewords.aac.data.AacSymbol
 import com.littlewords.aac.data.AppSettings
 import com.littlewords.aac.data.BackupStats
+import com.littlewords.aac.data.BoardCategory
 import com.littlewords.aac.data.BoardContent
+import com.littlewords.aac.data.CATEGORY_ALL
+import com.littlewords.aac.data.CATEGORY_MINE
 import com.littlewords.aac.data.SymbolKind
 import com.littlewords.aac.speech.VoiceOption
 
@@ -259,9 +262,10 @@ fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
                     .fillMaxWidth()
                     .weight(1f)
             ) {
-                if (tab == 0) {
-                    MyWordsTab(
+                when (tab) {
+                    0 -> MyWordsTab(
                         words = viewModel.customWords,
+                        categoryTitles = viewModel.customCategories.associate { it.id to it.title },
                         onAdd = {
                             editingWord = null
                             editorOpen = true
@@ -273,13 +277,13 @@ fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
                         onDelete = { word -> wordToDelete = word },
                         narrow = narrow
                     )
-                } else {
-                    VoiceTab(
+                    1 -> VoiceTab(
                         viewModel = viewModel,
                         onOpenVoicePicker = { showVoicePicker = true },
                         onOpenBoardWords = { showBoardWords = true },
                         narrow = narrow
                     )
+                    else -> CategoriesTab(viewModel = viewModel, narrow = narrow)
                 }
             }
         }
@@ -438,6 +442,13 @@ private fun ParentTabs(selectedTab: Int, onSelect: (Int) -> Unit, narrow: Boolea
                 modifier = Modifier.fillMaxWidth(),
                 narrow = true
             )
+            TabButton(
+                label = "Categories",
+                selected = selectedTab == 2,
+                onClick = { onSelect(2) },
+                modifier = Modifier.fillMaxWidth(),
+                narrow = true
+            )
         }
     } else {
         Row(
@@ -457,6 +468,12 @@ private fun ParentTabs(selectedTab: Int, onSelect: (Int) -> Unit, narrow: Boolea
                 label = "Voice & board",
                 selected = selectedTab == 1,
                 onClick = { onSelect(1) },
+                modifier = Modifier.weight(1f)
+            )
+            TabButton(
+                label = "Categories",
+                selected = selectedTab == 2,
+                onClick = { onSelect(2) },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -496,6 +513,7 @@ private fun TabButton(
 @Composable
 private fun MyWordsTab(
     words: List<AacSymbol>,
+    categoryTitles: Map<String, String>,
     onAdd: () -> Unit,
     onEdit: (AacSymbol) -> Unit,
     onDelete: (AacSymbol) -> Unit,
@@ -597,6 +615,7 @@ private fun MyWordsTab(
             items(words, key = { it.id }) { word ->
                 CustomWordRow(
                     word = word,
+                    categoryTitle = categoryTitles[word.categoryId],
                     onEdit = { onEdit(word) },
                     onDelete = { onDelete(word) }
                 )
@@ -608,6 +627,7 @@ private fun MyWordsTab(
 @Composable
 private fun CustomWordRow(
     word: AacSymbol,
+    categoryTitle: String?,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -644,13 +664,14 @@ private fun CustomWordRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                val behavior = when {
+                    word.kind == SymbolKind.Phrase -> "Speaks right away"
+                    word.spoken != word.label -> "Says: ${word.spoken}"
+                    word.photoPath != null -> "Photo · adds to sentence"
+                    else -> "Adds to sentence"
+                }
                 Text(
-                    text = when {
-                        word.kind == SymbolKind.Phrase -> "Speaks right away"
-                        word.spoken != word.label -> "Says: ${word.spoken}"
-                        word.photoPath != null -> "Photo · adds to sentence"
-                        else -> "Adds to sentence"
-                    },
+                    text = if (categoryTitle != null) "In $categoryTitle · $behavior" else behavior,
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
@@ -677,6 +698,539 @@ private fun CustomWordRow(
             }
         }
     }
+}
+
+@Composable
+private fun CategoriesTab(viewModel: MainViewModel, narrow: Boolean) {
+    var editorOpen by remember { mutableStateOf(false) }
+    var editingCategory by remember { mutableStateOf<BoardCategory?>(null) }
+    var wordsCategoryId by remember { mutableStateOf<String?>(null) }
+    var deleteCategory by remember { mutableStateOf<BoardCategory?>(null) }
+    val categories = viewModel.customCategories
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(if (narrow) 8.dp else 10.dp)
+    ) {
+        item {
+            if (narrow) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Your categories",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 16.sp,
+                        color = Ink
+                    )
+                    Button(
+                        onClick = {
+                            editingCategory = null
+                            editorOpen = true
+                        },
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(containerColor = Sage, contentColor = Ivory),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(text = "Add category", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                    }
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Your categories",
+                        style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
+                        color = Ink,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = {
+                            editingCategory = null
+                            editorOpen = true
+                        },
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(containerColor = Sage, contentColor = Ivory),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(text = "Add category", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                    }
+                }
+            }
+        }
+        item {
+            Text(
+                text = "Make a category for a place, a person, or a routine. Move words into it so they are easier to find.",
+                fontFamily = Nunito,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                color = InkSoft
+            )
+        }
+        if (categories.isEmpty()) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = Ivory,
+                    border = BorderStroke(1.dp, Line),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(text = "📁", fontSize = 34.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Text(text = "No categories yet", style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = Ink)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Start with School, Family, or a favourite place.",
+                            fontFamily = Nunito,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            color = InkSoft,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        } else {
+            items(categories, key = { it.id }) { category ->
+                CategoryRow(
+                    category = category,
+                    wordCount = viewModel.wordsInCategory(category.id).size,
+                    onChooseWords = { wordsCategoryId = category.id },
+                    onEdit = {
+                        editingCategory = category
+                        editorOpen = true
+                    },
+                    onDelete = { deleteCategory = category }
+                )
+            }
+        }
+    }
+
+    if (editorOpen) {
+        CategoryEditorDialog(
+            initial = editingCategory,
+            existingTitles = categories.filter { it.id != editingCategory?.id }.map { it.title },
+            onDismiss = {
+                editorOpen = false
+                editingCategory = null
+            },
+            onSave = { title, emoji ->
+                viewModel.saveCustomCategory(editingCategory?.id, title, emoji)
+                editorOpen = false
+                editingCategory = null
+            }
+        )
+    }
+
+    wordsCategoryId?.let { categoryId ->
+        CategoryWordsDialog(
+            viewModel = viewModel,
+            categoryId = categoryId,
+            onDismiss = { wordsCategoryId = null }
+        )
+    }
+
+    deleteCategory?.let { category ->
+        AlertDialog(
+            onDismissRequest = { deleteCategory = null },
+            containerColor = Ivory,
+            shape = RoundedCornerShape(28.dp),
+            title = {
+                Text(
+                    text = "Delete this category?",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 22.sp,
+                    color = Ink
+                )
+            },
+            text = {
+                Text(
+                    text = "\"${category.title}\" will be removed. Its words go back to their old categories.",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    color = InkSoft
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.deleteCustomCategory(category.id)
+                        deleteCategory = null
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Terracotta, contentColor = Ivory)
+                ) {
+                    Text(text = "Delete", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteCategory = null }) {
+                    Text(text = "Keep it", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = InkSoft)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun CategoryRow(
+    category: BoardCategory,
+    wordCount: Int,
+    onChooseWords: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Surface(
+        onClick = onChooseWords,
+        shape = RoundedCornerShape(22.dp),
+        color = Ivory,
+        border = BorderStroke(1.dp, Line),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(paletteFor(category.id).background),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = category.emoji, fontSize = 28.sp)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = category.title,
+                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                    color = Ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "$wordCount ${if (wordCount == 1) "word" else "words"} · Tap to choose words",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    color = InkSoft,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconButton(onClick = onEdit, modifier = Modifier.size(42.dp)) {
+                Icon(
+                    imageVector = Icons.Filled.Edit,
+                    contentDescription = "Edit ${category.title}",
+                    tint = Sage,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            IconButton(onClick = onDelete, modifier = Modifier.size(42.dp)) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = "Delete ${category.title}",
+                    tint = Terracotta,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}
+
+private val CategoryEmojiOptions = listOf(
+    "📁", "🏫", "👪", "🏠", "🍎", "🚗", "🛝", "🛏️", "📚", "🎵", "🐶", "⭐"
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CategoryEditorDialog(
+    initial: BoardCategory?,
+    existingTitles: List<String>,
+    onDismiss: () -> Unit,
+    onSave: (String, String) -> Unit
+) {
+    var title by remember { mutableStateOf(initial?.title ?: "") }
+    var emoji by remember { mutableStateOf(initial?.emoji ?: CategoryEmojiOptions.first()) }
+    val trimmed = title.trim()
+    val duplicate = existingTitles.any { it.equals(trimmed, ignoreCase = true) }
+    val valid = trimmed.isNotEmpty() && !duplicate
+    val options = remember(initial) {
+        if (initial != null && initial.emoji !in CategoryEmojiOptions) listOf(initial.emoji) + CategoryEmojiOptions
+        else CategoryEmojiOptions
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Ivory,
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                text = if (initial == null) "New category" else "Edit category",
+                fontFamily = Nunito,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 22.sp,
+                color = Ink
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { if (it.length <= 24) title = it },
+                    label = { Text("Category name") },
+                    placeholder = { Text("e.g. School, Family") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Sage,
+                        unfocusedBorderColor = Line,
+                        focusedLabelColor = Sage,
+                        cursorColor = Sage,
+                        focusedContainerColor = Ivory,
+                        unfocusedContainerColor = Ivory
+                    )
+                )
+                Text(
+                    text = "Picture",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = Ink
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    options.forEach { option ->
+                        val selected = option == emoji
+                        Surface(
+                            onClick = { emoji = option },
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (selected) SageSoft else Oat,
+                            border = BorderStroke(
+                                width = if (selected) 2.dp else 1.dp,
+                                color = if (selected) Sage else Line
+                            )
+                        ) {
+                            Box(
+                                modifier = Modifier.size(44.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(text = option, fontSize = 21.sp)
+                            }
+                        }
+                    }
+                }
+                if (duplicate) {
+                    Text(
+                        text = "That name is already used.",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        color = Terracotta
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(trimmed, emoji) },
+                enabled = valid,
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Sage, contentColor = Ivory)
+            ) {
+                Text(text = "Save", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = "Cancel", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = InkSoft)
+            }
+        }
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CategoryWordsDialog(viewModel: MainViewModel, categoryId: String, onDismiss: () -> Unit) {
+    val category = viewModel.customCategories.firstOrNull { it.id == categoryId } ?: return
+    var picking by remember { mutableStateOf(false) }
+    val words = viewModel.wordsInCategory(categoryId)
+    val candidates = viewModel.allWords().filter { it.categoryId != categoryId }
+    val mine = BoardContent.categories.first { it.id == CATEGORY_MINE }
+    val groups = (BoardContent.categories.filter { it.id != CATEGORY_ALL && it.id != CATEGORY_MINE } +
+        viewModel.customCategories + mine).mapNotNull { cat ->
+        val items = candidates.filter { it.categoryId == cat.id }
+        if (items.isEmpty()) null else cat to items
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Ivory,
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                text = if (picking) "Add words to ${category.title}" else "${category.emoji} ${category.title}",
+                fontFamily = Nunito,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 22.sp,
+                color = Ink
+            )
+        },
+        text = {
+            if (!picking) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = if (words.isEmpty()) {
+                            "No words in this category yet."
+                        } else {
+                            "Tap a word to move it back to its old category."
+                        },
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        color = InkSoft
+                    )
+                    if (words.isNotEmpty()) {
+                        LazyColumn(
+                            modifier = Modifier.heightIn(max = 320.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            item {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    words.forEach { word ->
+                                        Surface(
+                                            onClick = { viewModel.resetWordCategory(word.id) },
+                                            shape = RoundedCornerShape(50),
+                                            color = Ivory,
+                                            border = BorderStroke(1.dp, Line)
+                                        ) {
+                                            Text(
+                                                text = "${word.emoji} ${word.label}",
+                                                fontFamily = Nunito,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 12.sp,
+                                                color = Ink,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (groups.isEmpty()) {
+                Text(
+                    text = "All words are already in this category.",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    color = InkSoft
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 340.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    groups.forEach { (cat, items) ->
+                        item(key = "header_${cat.id}") {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(text = cat.emoji, fontSize = 16.sp)
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = cat.title,
+                                    fontFamily = Nunito,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = Ink
+                                )
+                            }
+                        }
+                        item(key = "words_${cat.id}") {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                items.forEach { word ->
+                                    Surface(
+                                        onClick = { viewModel.assignWordToCategory(word.id, categoryId) },
+                                        shape = RoundedCornerShape(50),
+                                        color = Ivory,
+                                        border = BorderStroke(1.dp, Line)
+                                    ) {
+                                        Text(
+                                            text = "${word.emoji} ${word.label}",
+                                            fontFamily = Nunito,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.sp,
+                                            color = Ink,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (picking) {
+                    TextButton(onClick = { picking = false }) {
+                        Text(
+                            text = "Back",
+                            fontFamily = Nunito,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = InkSoft
+                        )
+                    }
+                } else {
+                    TextButton(onClick = { picking = true }) {
+                        Text(
+                            text = "Add words",
+                            fontFamily = Nunito,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = Sage
+                        )
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(text = "Close", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = InkSoft)
+                }
+            }
+        }
+    )
 }
 
 @Composable
@@ -974,7 +1528,7 @@ private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
 
     SettingsCard(title = "Backup", emoji = "💾", narrow = narrow) {
         Text(
-            text = "Save your settings, your own words, and their photos to a backup file. Restore the file on this tablet or a new one.",
+            text = "Save your settings, categories, your own words, and their photos to a backup file. Restore the file on this tablet or a new one.",
             fontFamily = Nunito,
             fontWeight = FontWeight.SemiBold,
             fontSize = if (narrow) 12.sp else 15.sp,

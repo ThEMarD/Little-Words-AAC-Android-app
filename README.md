@@ -23,6 +23,9 @@ The app works fully on the device. It has no accounts, no ads, and no internet a
   bigger buttons. A test voice button reads a short sample.
 - **Board words**: Hide built-in categories or single words in Grown-ups so the
   board only shows what your child needs. Hidden items are kept in backups.
+- **Categories**: Make your own categories like School or Family and move words
+  into them. Removing a category sends its words back to their old categories.
+  Custom categories and moved words are kept in backups.
 - **Grown-ups gate**: Settings open after a simple addition question, so young
   children do not change the setup by accident.
 - **Tablets**: The "Full board view" button shows every word and phrase on one

@@ -300,7 +300,11 @@ private fun NarrowBoard(
             }
         }
         if (symbols.isEmpty()) {
-            EmptyMyWords(onOpenParent = onOpenParent, myWords = viewModel.selectedCategoryId == CATEGORY_MINE)
+            EmptyMyWords(
+                onOpenParent = onOpenParent,
+                myWords = viewModel.selectedCategoryId == CATEGORY_MINE,
+                customCategory = viewModel.customCategories.any { it.id == viewModel.selectedCategoryId }
+            )
         } else {
             val gridState = rememberLazyGridState()
             Box(modifier = Modifier.fillMaxSize()) {
@@ -843,7 +847,11 @@ private fun BoardBody(
         }
 
         if (symbols.isEmpty()) {
-            EmptyMyWords(onOpenParent = onOpenParent, myWords = viewModel.selectedCategoryId == CATEGORY_MINE)
+            EmptyMyWords(
+                onOpenParent = onOpenParent,
+                myWords = viewModel.selectedCategoryId == CATEGORY_MINE,
+                customCategory = viewModel.customCategories.any { it.id == viewModel.selectedCategoryId }
+            )
         } else {
             val gridState = rememberLazyGridState()
             val edge = if (tiny) 6.dp else if (compact) 8.dp else 16.dp
@@ -1129,7 +1137,7 @@ private fun WordCard(
 }
 
 @Composable
-private fun EmptyMyWords(onOpenParent: () -> Unit, myWords: Boolean) {
+private fun EmptyMyWords(onOpenParent: () -> Unit, myWords: Boolean, customCategory: Boolean) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -1138,20 +1146,31 @@ private fun EmptyMyWords(onOpenParent: () -> Unit, myWords: Boolean) {
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text = if (myWords) "⭐" else "🙈", fontSize = 48.sp)
+            Text(
+                text = when {
+                    myWords -> "⭐"
+                    customCategory -> "📁"
+                    else -> "🙈"
+                },
+                fontSize = 48.sp
+            )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = if (myWords) "Your own words live here" else "No words on this board",
+                text = when {
+                    myWords -> "Your own words live here"
+                    customCategory -> "No words in this category"
+                    else -> "No words on this board"
+                },
                 style = MaterialTheme.typography.headlineSmall,
                 color = Ink,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = if (myWords) {
-                    "Open Grown-ups to add a photo, a family name, or a favourite thing."
-                } else {
-                    "Open Grown-ups to turn words back on."
+                text = when {
+                    myWords -> "Open Grown-ups to add a photo, a family name, or a favourite thing."
+                    customCategory -> "Open Grown-ups to add words to it."
+                    else -> "Open Grown-ups to turn words back on."
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = InkSoft,

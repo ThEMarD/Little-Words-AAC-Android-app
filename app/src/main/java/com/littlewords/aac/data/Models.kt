@@ -43,5 +43,6 @@ data class CustomWordInput(
     val spoken: String,
     val emoji: String,
     val photoPath: String? = null,
-    val speakImmediately: Boolean = false
+    val speakImmediately: Boolean = false,
+    val categoryId: String = CATEGORY_MINE
 )
