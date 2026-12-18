@@ -87,6 +87,7 @@ import androidx.core.content.ContextCompat
 import com.littlewords.aac.MainViewModel
 import com.littlewords.aac.data.AacSymbol
 import com.littlewords.aac.data.AppSettings
+import com.littlewords.aac.data.BackupPreview
 import com.littlewords.aac.data.BackupStats
 import com.littlewords.aac.data.BoardCategory
 import com.littlewords.aac.data.BoardContent
@@ -1491,13 +1492,15 @@ private fun VoiceTab(
 private const val BACKUP_REMINDER_DAYS = 30
 private const val BACKUP_REMINDER_INTERVAL_MS = BACKUP_REMINDER_DAYS * 24L * 60 * 60 * 1000
 
+private data class PendingRestore(val uri: Uri, val preview: BackupPreview)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
-    var pendingRestore by remember { mutableStateOf<Uri?>(null) }
+    var pendingRestore by remember { mutableStateOf<PendingRestore?>(null) }
     val context = LocalContext.current
     val smallPadding = PaddingValues(horizontal = if (narrow) 8.dp else 14.dp, vertical = if (narrow) 6.dp else 8.dp)
     val textSize = if (narrow) 12.sp else 14.sp
@@ -1541,7 +1544,18 @@ private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
-        if (uri != null) pendingRestore = uri
+        if (uri != null) {
+            busy = true
+            message = ""
+            viewModel.previewBackup(uri) { result ->
+                busy = false
+                result.onSuccess { pendingRestore = PendingRestore(uri, it) }
+                    .onFailure {
+                        isError = true
+                        message = "Could not read this file. Choose a Little Words backup file."
+                    }
+            }
+        }
     }
 
     val lastBackup = viewModel.lastBackupTime
@@ -1645,7 +1659,9 @@ private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
         }
     }
 
-    pendingRestore?.let { uri ->
+    pendingRestore?.let { request ->
+        val preview = request.preview
+        val currentPhotos = viewModel.customWords.count { it.photoPath != null }
         AlertDialog(
             onDismissRequest = { pendingRestore = null },
             containerColor = Ivory,
@@ -1660,13 +1676,29 @@ private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
                 )
             },
             text = {
-                Text(
-                    text = "This replaces your current words, photos, and voice and board settings with the backup.",
-                    fontFamily = Nunito,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
-                    color = InkSoft
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "This file has ${preview.wordCount} words, ${preview.photoCount} photos, and ${preview.categoryCount} categories.",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = Ink
+                    )
+                    Text(
+                        text = "Your board has ${viewModel.customWords.size} words and $currentPhotos photos now.",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        color = InkSoft
+                    )
+                    Text(
+                        text = "Restoring replaces your current words, photos, and voice and board settings. This cannot be undone.",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        color = InkSoft
+                    )
+                }
             },
             confirmButton = {
                 Button(
@@ -1674,7 +1706,7 @@ private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
                         pendingRestore = null
                         busy = true
                         message = ""
-                        viewModel.importBackup(uri) { result ->
+                        viewModel.importBackup(request.uri) { result ->
                             showResult(result, { "Backup restored: ${it.wordCount} words and ${it.photoCount} photos." }, "Could not read this file. Choose a Little Words backup file.")
                         }
                     },

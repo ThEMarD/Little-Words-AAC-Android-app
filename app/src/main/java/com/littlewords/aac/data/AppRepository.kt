@@ -30,6 +30,12 @@ data class BackupStats(
     val photoCount: Int
 )
 
+data class BackupPreview(
+    val wordCount: Int,
+    val photoCount: Int,
+    val categoryCount: Int
+)
+
 data class ImportedBackup(
     val settings: AppSettings,
     val words: List<AacSymbol>,
@@ -404,57 +410,19 @@ class AppRepository(context: Context) {
         return BackupStats(wordCount = words.size, photoCount = photos.size)
     }
 
-    fun importBackup(uri: Uri): ImportedBackup {
-        val input = appContext.contentResolver.openInputStream(uri) ?: error("Cannot open the file")
-        var json: ByteArray? = null
-        val photos = mutableMapOf<String, ByteArray>()
-        ZipInputStream(BufferedInputStream(input)).use { zip ->
-            var entry = zip.nextEntry
-            while (entry != null) {
-                if (!entry.isDirectory) {
-                    val name = entry.name
-                    if (name == JSON_ENTRY) {
-                        json = zip.readEntryBytes(MAX_JSON_BYTES)
-                    } else if (name.startsWith(PHOTO_DIR_ENTRY)) {
-                        val photoName = name.removePrefix(PHOTO_DIR_ENTRY)
-                        if (isSafeFileName(photoName) && photos.size < MAX_PHOTOS) {
-                            photos[photoName] = zip.readEntryBytes(MAX_PHOTO_BYTES)
-                        }
-                    }
-                }
-                zip.closeEntry()
-                entry = zip.nextEntry
-            }
-        }
-        val jsonBytes = json ?: error("Not a Little Words backup")
-        val root = runCatching { JSONObject(String(jsonBytes, Charsets.UTF_8)) }
-            .getOrElse { error("Not a Little Words backup") }
-        if (root.optString("app") != BACKUP_APP_NAME) error("Not a Little Words backup")
+    fun previewBackup(uri: Uri): BackupPreview {
+        val (jsonBytes, photoNames) = readBackupZip(uri, keepPhotos = false)
+        val backup = parseBackup(jsonBytes, photoNames.keys)
+        return BackupPreview(
+            wordCount = backup.stats.wordCount,
+            photoCount = backup.stats.photoCount,
+            categoryCount = backup.categories.size
+        )
+    }
 
-        val settings = settingsFromJson(root.optJSONObject("settings"))
-        val categories = parseCategories(root.optJSONArray("categories"))
-        val categoryIds = categories.map { it.id }.toSet()
-        val wordCategoryOverrides = parseWordCategoryOverrides(root.optJSONObject("wordCategories"), categoryIds)
-        val wordArray = root.optJSONArray("words") ?: JSONArray()
-        val parsedWords = buildList {
-            for (i in 0 until wordArray.length()) {
-                val obj = wordArray.optJSONObject(i) ?: continue
-                val label = obj.optString("label").trim()
-                if (label.isEmpty()) continue
-                val photoName = obj.optString("photo").takeIf { isSafeFileName(it) && it in photos }
-                add(
-                    AacSymbol(
-                        id = obj.optString("id").ifBlank { "custom_${UUID.randomUUID()}" },
-                        label = label,
-                        emoji = obj.optString("emoji").ifBlank { "⭐" },
-                        spoken = obj.optString("spoken").ifBlank { label },
-                        categoryId = customWordCategoryId(obj.optString("categoryId"), categoryIds),
-                        kind = if (obj.optBoolean("speakImmediately", false)) SymbolKind.Phrase else SymbolKind.Word,
-                        photoPath = photoName
-                    )
-                )
-            }
-        }
+    fun importBackup(uri: Uri): ImportedBackup {
+        val (jsonBytes, photos) = readBackupZip(uri, keepPhotos = true)
+        val parsed = parseBackup(jsonBytes, photos.keys)
 
         // Write new photos under new names first. Old photos stay in place until
         // the new words and settings are saved.
@@ -463,7 +431,7 @@ class AppRepository(context: Context) {
         try {
             if (!photoDir.exists()) photoDir.mkdirs()
             val photoTargets = mutableMapOf<String, String>()
-            val words = parsedWords.map { word ->
+            val words = parsed.words.map { word ->
                 val photoPath = word.photoPath?.let { name ->
                     photoTargets.getOrPut(name) {
                         val target = newPhotoFile(name)
@@ -481,25 +449,85 @@ class AppRepository(context: Context) {
             }
             val saved = prefs.edit().also { editor ->
                 putCustomWords(editor, words)
-                putCustomCategories(editor, categories)
-                putWordCategoryOverrides(editor, wordCategoryOverrides)
-                putSettings(editor, settings)
+                putCustomCategories(editor, parsed.categories)
+                putWordCategoryOverrides(editor, parsed.wordCategories)
+                putSettings(editor, parsed.settings)
             }.commit()
             if (!saved) error("Could not save the backup")
 
             val newPaths = words.mapNotNull { it.photoPath }.toSet()
             oldPhotoPaths.filterNot { it in newPaths }.forEach { deletePhoto(it) }
-            return ImportedBackup(
-                settings = settings,
-                words = words,
-                categories = categories,
-                wordCategories = wordCategoryOverrides,
-                stats = BackupStats(wordCount = words.size, photoCount = newPaths.size)
-            )
+            return parsed.copy(words = words)
         } catch (e: Exception) {
             writtenFiles.forEach { file -> runCatching { file.delete() } }
             throw e
         }
+    }
+
+    private fun readBackupZip(uri: Uri, keepPhotos: Boolean): Pair<ByteArray, Map<String, ByteArray>> {
+        val input = appContext.contentResolver.openInputStream(uri) ?: error("Cannot open the file")
+        var json: ByteArray? = null
+        val photos = mutableMapOf<String, ByteArray>()
+        ZipInputStream(BufferedInputStream(input)).use { zip ->
+            var entry = zip.nextEntry
+            while (entry != null) {
+                if (!entry.isDirectory) {
+                    val name = entry.name
+                    if (name == JSON_ENTRY) {
+                        json = zip.readEntryBytes(MAX_JSON_BYTES)
+                    } else if (name.startsWith(PHOTO_DIR_ENTRY)) {
+                        val photoName = name.removePrefix(PHOTO_DIR_ENTRY)
+                        if (isSafeFileName(photoName) && photos.size < MAX_PHOTOS) {
+                            photos[photoName] = if (keepPhotos) zip.readEntryBytes(MAX_PHOTO_BYTES) else ByteArray(0)
+                        }
+                    }
+                }
+                zip.closeEntry()
+                entry = zip.nextEntry
+            }
+        }
+        return (json ?: error("Not a Little Words backup")) to photos
+    }
+
+    private fun parseBackup(jsonBytes: ByteArray, photoNames: Set<String>): ImportedBackup {
+        val root = runCatching { JSONObject(String(jsonBytes, Charsets.UTF_8)) }
+            .getOrElse { error("Not a Little Words backup") }
+        if (root.optString("app") != BACKUP_APP_NAME) error("Not a Little Words backup")
+
+        val settings = settingsFromJson(root.optJSONObject("settings"))
+        val categories = parseCategories(root.optJSONArray("categories"))
+        val categoryIds = categories.map { it.id }.toSet()
+        val wordCategoryOverrides = parseWordCategoryOverrides(root.optJSONObject("wordCategories"), categoryIds)
+        val wordArray = root.optJSONArray("words") ?: JSONArray()
+        val words = buildList {
+            for (i in 0 until wordArray.length()) {
+                val obj = wordArray.optJSONObject(i) ?: continue
+                val label = obj.optString("label").trim()
+                if (label.isEmpty()) continue
+                val photoName = obj.optString("photo").takeIf { isSafeFileName(it) && it in photoNames }
+                add(
+                    AacSymbol(
+                        id = obj.optString("id").ifBlank { "custom_${UUID.randomUUID()}" },
+                        label = label,
+                        emoji = obj.optString("emoji").ifBlank { "⭐" },
+                        spoken = obj.optString("spoken").ifBlank { label },
+                        categoryId = customWordCategoryId(obj.optString("categoryId"), categoryIds),
+                        kind = if (obj.optBoolean("speakImmediately", false)) SymbolKind.Phrase else SymbolKind.Word,
+                        photoPath = photoName
+                    )
+                )
+            }
+        }
+        return ImportedBackup(
+            settings = settings,
+            words = words,
+            categories = categories,
+            wordCategories = wordCategoryOverrides,
+            stats = BackupStats(
+                wordCount = words.size,
+                photoCount = words.mapNotNull { it.photoPath }.toSet().size
+            )
+        )
     }
 
     private fun newPhotoFile(originalName: String): File {

@@ -10,6 +10,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.littlewords.aac.data.AacSymbol
 import com.littlewords.aac.data.AppRepository
+import com.littlewords.aac.data.BackupPreview
 import com.littlewords.aac.data.BackupStats
 import com.littlewords.aac.data.AppSettings
 import com.littlewords.aac.data.BoardCategory
@@ -429,6 +430,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             result.onSuccess { lastBackupTime = repository.loadLastBackupTime() }
+            onResult(result)
+        }
+    }
+
+    fun previewBackup(uri: Uri, onResult: (Result<BackupPreview>) -> Unit) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { repository.previewBackup(uri) }
+            }
             onResult(result)
         }
     }
