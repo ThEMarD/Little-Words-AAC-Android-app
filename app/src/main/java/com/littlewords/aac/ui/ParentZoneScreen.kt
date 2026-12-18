@@ -292,6 +292,7 @@ fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
     if (editorOpen) {
         WordEditorSheet(
             initial = editingWord,
+            categories = viewModel.customCategories,
             onDismiss = {
                 editorOpen = false
                 editingWord = null

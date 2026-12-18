@@ -9,6 +9,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,9 +53,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlewords.aac.data.AacSymbol
+import com.littlewords.aac.data.BoardCategory
 import com.littlewords.aac.data.CATEGORY_MINE
 import com.littlewords.aac.data.CustomWordInput
 import com.littlewords.aac.data.SymbolKind
@@ -63,10 +67,11 @@ private val EmojiOptions = listOf(
     "🧸", "🍎", "🍼", "🚗", "🎵", "🏊", "🌈", "💛", "🏫", "🛝"
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun WordEditorSheet(
     initial: AacSymbol?,
+    categories: List<BoardCategory>,
     onDismiss: () -> Unit,
     onSave: (CustomWordInput) -> Unit,
     onPickPhoto: (Uri, (String?) -> Unit) -> Unit,
@@ -81,6 +86,15 @@ fun WordEditorSheet(
     }
     var emoji by rememberSaveable { mutableStateOf(initial?.emoji ?: "⭐") }
     var speakNow by rememberSaveable { mutableStateOf(initial?.kind == SymbolKind.Phrase) }
+    val categoryOptions = remember(categories) {
+        listOf(BoardCategory(CATEGORY_MINE, "My words", "⭐")) + categories
+    }
+    var categoryId by rememberSaveable {
+        mutableStateOf(
+            initial?.categoryId?.takeIf { id -> categoryOptions.any { it.id == id } }
+                ?: CATEGORY_MINE
+        )
+    }
     var photoPath by remember { mutableStateOf(initial?.photoPath) }
     var newPhotoAdded by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
@@ -293,6 +307,42 @@ fun WordEditorSheet(
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
+                    text = "Category",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Ink
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    categoryOptions.forEach { option ->
+                        val selected = option.id == categoryId
+                        Surface(
+                            onClick = { categoryId = option.id },
+                            shape = RoundedCornerShape(50),
+                            color = if (selected) SageSoft else Oat,
+                            border = BorderStroke(
+                                width = if (selected) 2.dp else 1.dp,
+                                color = if (selected) Sage else Line
+                            )
+                        ) {
+                            Text(
+                                text = "${option.emoji} ${option.title}",
+                                fontFamily = Nunito,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = Ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
                     text = "When it is tapped",
                     style = MaterialTheme.typography.titleSmall,
                     color = Ink
@@ -345,7 +395,7 @@ fun WordEditorSheet(
                                 emoji = emoji,
                                 photoPath = photoPath,
                                 speakImmediately = speakNow,
-                                categoryId = initial?.categoryId ?: CATEGORY_MINE
+                                categoryId = categoryId
                             )
                         )
                         onDismiss()
