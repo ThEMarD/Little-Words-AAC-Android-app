@@ -1,13 +1,32 @@
 package com.littlewords.aac.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.util.UUID
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+
+data class BackupStats(
+    val wordCount: Int,
+    val photoCount: Int
+)
+
+data class ImportedBackup(
+    val settings: AppSettings,
+    val words: List<AacSymbol>,
+    val stats: BackupStats
+)
 
 class AppRepository(context: Context) {
 
@@ -26,7 +45,11 @@ class AppRepository(context: Context) {
     )
 
     fun saveSettings(settings: AppSettings) {
-        prefs.edit()
+        prefs.edit().also { putSettings(it, settings) }.apply()
+    }
+
+    private fun putSettings(editor: SharedPreferences.Editor, settings: AppSettings): SharedPreferences.Editor =
+        editor
             .putBoolean(KEY_WELCOME_SEEN, settings.welcomeSeen)
             .putFloat(KEY_SPEECH_RATE, settings.speechRate)
             .putFloat(KEY_SPEECH_PITCH, settings.speechPitch)
@@ -34,8 +57,6 @@ class AppRepository(context: Context) {
             .putBoolean(KEY_BIG_BUTTONS, settings.bigButtons)
             .putBoolean(KEY_FULL_BOARD_VIEW, settings.fullBoardView)
             .putString(KEY_VOICE_NAME, settings.voiceName)
-            .apply()
-    }
 
     fun loadCustomWords(): List<AacSymbol> {
         val raw = prefs.getString(KEY_CUSTOM_WORDS, null) ?: return emptyList()
@@ -64,6 +85,13 @@ class AppRepository(context: Context) {
     }
 
     fun saveCustomWords(words: List<AacSymbol>) {
+        prefs.edit().putString(KEY_CUSTOM_WORDS, customWordsJson(words)).apply()
+    }
+
+    private fun putCustomWords(editor: SharedPreferences.Editor, words: List<AacSymbol>): SharedPreferences.Editor =
+        editor.putString(KEY_CUSTOM_WORDS, customWordsJson(words))
+
+    private fun customWordsJson(words: List<AacSymbol>): String {
         val array = JSONArray()
         words.forEach { word ->
             array.put(
@@ -77,13 +105,14 @@ class AppRepository(context: Context) {
                 }
             )
         }
-        prefs.edit().putString(KEY_CUSTOM_WORDS, array.toString()).apply()
+        return array.toString()
     }
 
     fun importPhoto(uri: Uri): String? {
         val resolver = appContext.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+        val boundsStream = resolver.openInputStream(uri) ?: return null
+        boundsStream.use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
 
         val longestSide = maxOf(bounds.outWidth, bounds.outHeight)
@@ -116,7 +145,192 @@ class AppRepository(context: Context) {
         runCatching { File(path).delete() }
     }
 
+    fun exportBackup(uri: Uri, settings: AppSettings, words: List<AacSymbol>): BackupStats {
+        val photos = mutableListOf<Pair<String, File>>()
+        val seenNames = mutableSetOf<String>()
+        val wordArray = JSONArray()
+        words.forEach { word ->
+            val obj = JSONObject().apply {
+                put("id", word.id)
+                put("label", word.label)
+                put("emoji", word.emoji)
+                put("spoken", word.spoken)
+                put("speakImmediately", word.kind == SymbolKind.Phrase)
+            }
+            val photoFile = word.photoPath?.let { File(it) }
+            if (photoFile != null && photoFile.isFile && isSafeFileName(photoFile.name)) {
+                obj.put("photo", photoFile.name)
+                if (seenNames.add(photoFile.name)) {
+                    photos += photoFile.name to photoFile
+                }
+            }
+            wordArray.put(obj)
+        }
+        val root = JSONObject().apply {
+            put("app", BACKUP_APP_NAME)
+            put("settings", settingsToJson(settings))
+            put("words", wordArray)
+        }
+        val stream = appContext.contentResolver.openOutputStream(uri, "wt") ?: error("Cannot open the file")
+        ZipOutputStream(BufferedOutputStream(stream)).use { zip ->
+            zip.putNextEntry(ZipEntry(JSON_ENTRY))
+            zip.write(root.toString().toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+            photos.forEach { (name, file) ->
+                zip.putNextEntry(ZipEntry("$PHOTO_DIR_ENTRY$name"))
+                file.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+        }
+        return BackupStats(wordCount = words.size, photoCount = photos.size)
+    }
+
+    fun importBackup(uri: Uri): ImportedBackup {
+        val input = appContext.contentResolver.openInputStream(uri) ?: error("Cannot open the file")
+        var json: ByteArray? = null
+        val photos = mutableMapOf<String, ByteArray>()
+        ZipInputStream(BufferedInputStream(input)).use { zip ->
+            var entry = zip.nextEntry
+            while (entry != null) {
+                if (!entry.isDirectory) {
+                    val name = entry.name
+                    if (name == JSON_ENTRY) {
+                        json = zip.readEntryBytes(MAX_JSON_BYTES)
+                    } else if (name.startsWith(PHOTO_DIR_ENTRY)) {
+                        val photoName = name.removePrefix(PHOTO_DIR_ENTRY)
+                        if (isSafeFileName(photoName) && photos.size < MAX_PHOTOS) {
+                            photos[photoName] = zip.readEntryBytes(MAX_PHOTO_BYTES)
+                        }
+                    }
+                }
+                zip.closeEntry()
+                entry = zip.nextEntry
+            }
+        }
+        val jsonBytes = json ?: error("Not a Little Words backup")
+        val root = runCatching { JSONObject(String(jsonBytes, Charsets.UTF_8)) }
+            .getOrElse { error("Not a Little Words backup") }
+        if (root.optString("app") != BACKUP_APP_NAME) error("Not a Little Words backup")
+
+        val settings = settingsFromJson(root.optJSONObject("settings"))
+        val wordArray = root.optJSONArray("words") ?: JSONArray()
+        val parsedWords = buildList {
+            for (i in 0 until wordArray.length()) {
+                val obj = wordArray.optJSONObject(i) ?: continue
+                val label = obj.optString("label").trim()
+                if (label.isEmpty()) continue
+                val photoName = obj.optString("photo").takeIf { isSafeFileName(it) && it in photos }
+                add(
+                    AacSymbol(
+                        id = obj.optString("id").ifBlank { "custom_${UUID.randomUUID()}" },
+                        label = label,
+                        emoji = obj.optString("emoji").ifBlank { "⭐" },
+                        spoken = obj.optString("spoken").ifBlank { label },
+                        categoryId = CATEGORY_MINE,
+                        kind = if (obj.optBoolean("speakImmediately", false)) SymbolKind.Phrase else SymbolKind.Word,
+                        photoPath = photoName
+                    )
+                )
+            }
+        }
+
+        // Write new photos under new names first. Old photos stay in place until
+        // the new words and settings are saved.
+        val oldPhotoPaths = loadCustomWords().mapNotNull { it.photoPath }
+        val writtenFiles = mutableListOf<File>()
+        try {
+            if (!photoDir.exists()) photoDir.mkdirs()
+            val photoTargets = mutableMapOf<String, String>()
+            val words = parsedWords.map { word ->
+                val photoPath = word.photoPath?.let { name ->
+                    photoTargets.getOrPut(name) {
+                        val target = newPhotoFile(name)
+                        try {
+                            target.outputStream().use { it.write(photos.getValue(name)) }
+                        } catch (e: Exception) {
+                            runCatching { target.delete() }
+                            throw e
+                        }
+                        writtenFiles += target
+                        target.absolutePath
+                    }
+                }
+                word.copy(photoPath = photoPath)
+            }
+            val saved = prefs.edit().also { editor ->
+                putCustomWords(editor, words)
+                putSettings(editor, settings)
+            }.commit()
+            if (!saved) error("Could not save the backup")
+
+            val newPaths = words.mapNotNull { it.photoPath }.toSet()
+            oldPhotoPaths.filterNot { it in newPaths }.forEach { deletePhoto(it) }
+            return ImportedBackup(
+                settings = settings,
+                words = words,
+                stats = BackupStats(wordCount = words.size, photoCount = newPaths.size)
+            )
+        } catch (e: Exception) {
+            writtenFiles.forEach { file -> runCatching { file.delete() } }
+            throw e
+        }
+    }
+
+    private fun newPhotoFile(originalName: String): File {
+        val existing = File(photoDir, originalName)
+        if (!existing.exists()) return existing
+        return File(photoDir, "word_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(8)}.jpg")
+    }
+
+    private fun settingsToJson(settings: AppSettings): JSONObject = JSONObject().apply {
+        put("speechRate", settings.speechRate.toDouble())
+        put("speechPitch", settings.speechPitch.toDouble())
+        put("autoSpeakEachWord", settings.autoSpeakEachWord)
+        put("bigButtons", settings.bigButtons)
+        put("fullBoardView", settings.fullBoardView)
+        put("voiceName", settings.voiceName ?: "")
+    }
+
+    private fun settingsFromJson(obj: JSONObject?): AppSettings {
+        val defaults = AppSettings()
+        if (obj == null) return defaults.copy(welcomeSeen = true)
+        fun number(key: String, fallback: Float, range: ClosedFloatingPointRange<Float>): Float =
+            obj.optDouble(key, fallback.toDouble()).toFloat()
+                .takeIf { it.isFinite() }?.coerceIn(range) ?: fallback
+        return AppSettings(
+            welcomeSeen = true,
+            speechRate = number("speechRate", defaults.speechRate, 0.5f..1.4f),
+            speechPitch = number("speechPitch", defaults.speechPitch, 0.7f..1.3f),
+            autoSpeakEachWord = obj.optBoolean("autoSpeakEachWord", defaults.autoSpeakEachWord),
+            bigButtons = obj.optBoolean("bigButtons", defaults.bigButtons),
+            fullBoardView = obj.optBoolean("fullBoardView", defaults.fullBoardView),
+            voiceName = obj.optString("voiceName").ifBlank { null }
+        )
+    }
+
+    private fun ZipInputStream.readEntryBytes(limit: Int): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        while (true) {
+            val count = read(buffer)
+            if (count < 0) break
+            if (out.size() + count > limit) error("Backup file is too large")
+            out.write(buffer, 0, count)
+        }
+        return out.toByteArray()
+    }
+
+    private fun isSafeFileName(name: String): Boolean =
+        name.isNotBlank() && name != "." && name != ".." && name.length <= 120 &&
+            name.none { it == '/' || it == '\\' }
+
     private companion object {
+        const val BACKUP_APP_NAME = "Little Words"
+        const val JSON_ENTRY = "backup.json"
+        const val PHOTO_DIR_ENTRY = "photos/"
+        const val MAX_JSON_BYTES = 1_000_000
+        const val MAX_PHOTO_BYTES = 5_000_000
+        const val MAX_PHOTOS = 500
         const val KEY_WELCOME_SEEN = "welcome_seen"
         const val KEY_SPEECH_RATE = "speech_rate"
         const val KEY_SPEECH_PITCH = "speech_pitch"

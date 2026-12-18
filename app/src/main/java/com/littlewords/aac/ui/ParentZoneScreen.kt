@@ -1,5 +1,8 @@
 package com.littlewords.aac.ui
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -74,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlewords.aac.MainViewModel
 import com.littlewords.aac.data.AacSymbol
+import com.littlewords.aac.data.BackupStats
 import com.littlewords.aac.data.SymbolKind
 import com.littlewords.aac.speech.VoiceOption
 
@@ -776,6 +780,9 @@ private fun VoiceTab(viewModel: MainViewModel, onOpenVoicePicker: () -> Unit, na
             }
         }
         item {
+            BackupCard(viewModel = viewModel, narrow = narrow)
+        }
+        item {
             SettingsCard(title = "Privacy", emoji = "🔒", narrow = narrow) {
                 Text(
                     text = "Everything stays on this phone. Little Words has no accounts, no ads, and no internet access.",
@@ -848,6 +855,141 @@ private fun VoiceTab(viewModel: MainViewModel, onOpenVoicePicker: () -> Unit, na
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var isError by remember { mutableStateOf(false) }
+    var pendingRestore by remember { mutableStateOf<Uri?>(null) }
+    val smallPadding = PaddingValues(horizontal = if (narrow) 8.dp else 14.dp, vertical = if (narrow) 6.dp else 8.dp)
+    val textSize = if (narrow) 12.sp else 14.sp
+    val buttonShape = RoundedCornerShape(if (narrow) 12.dp else 16.dp)
+
+    fun showResult(result: Result<BackupStats>, success: (BackupStats) -> String, failure: String) {
+        busy = false
+        isError = result.isFailure
+        message = result.fold(success) { failure }
+    }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri != null) {
+            busy = true
+            message = ""
+            viewModel.exportBackup(uri) { result ->
+                showResult(result, { "Backup saved: ${it.wordCount} words and ${it.photoCount} photos." }, "Could not save the backup. Please try again.")
+            }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) pendingRestore = uri
+    }
+
+    SettingsCard(title = "Backup", emoji = "💾", narrow = narrow) {
+        Text(
+            text = "Save your settings, your own words, and their photos to a backup file. Restore the file on this tablet or a new one.",
+            fontFamily = Nunito,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = if (narrow) 12.sp else 15.sp,
+            color = InkSoft
+        )
+        if (message.isNotEmpty()) {
+            Text(
+                text = message,
+                fontFamily = Nunito,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = textSize,
+                color = if (isError) Terracotta else Sage
+            )
+        }
+        val saveButton: @Composable (Modifier) -> Unit = { modifier ->
+            Button(
+                onClick = { exportLauncher.launch("little-words-backup.zip") },
+                enabled = !busy,
+                shape = buttonShape,
+                colors = ButtonDefaults.buttonColors(containerColor = Sage, contentColor = Ivory),
+                contentPadding = smallPadding,
+                modifier = modifier
+            ) {
+                Text(text = "Save backup", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = textSize)
+            }
+        }
+        val restoreButton: @Composable (Modifier) -> Unit = { modifier ->
+            OutlinedButton(
+                onClick = { importLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
+                enabled = !busy,
+                shape = buttonShape,
+                border = BorderStroke(1.5.dp, Line),
+                contentPadding = smallPadding,
+                modifier = modifier
+            ) {
+                Text(text = "Restore backup", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = textSize, color = Ink)
+            }
+        }
+        if (narrow) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                saveButton(Modifier.fillMaxWidth())
+                restoreButton(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                saveButton(Modifier)
+                restoreButton(Modifier)
+            }
+        }
+    }
+
+    pendingRestore?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { pendingRestore = null },
+            containerColor = Ivory,
+            shape = RoundedCornerShape(28.dp),
+            title = {
+                Text(
+                    text = "Restore from backup?",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 22.sp,
+                    color = Ink
+                )
+            },
+            text = {
+                Text(
+                    text = "This replaces your current words, photos, and voice and board settings with the backup.",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    color = InkSoft
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pendingRestore = null
+                        busy = true
+                        message = ""
+                        viewModel.importBackup(uri) { result ->
+                            showResult(result, { "Backup restored: ${it.wordCount} words and ${it.photoCount} photos." }, "Could not read this file. Choose a Little Words backup file.")
+                        }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Sage, contentColor = Ivory)
+                ) {
+                    Text(text = "Restore", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRestore = null }) {
+                    Text(text = "Cancel", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = InkSoft)
+                }
+            }
+        )
     }
 }
 

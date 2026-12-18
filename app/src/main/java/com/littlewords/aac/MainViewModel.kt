@@ -9,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.littlewords.aac.data.AacSymbol
 import com.littlewords.aac.data.AppRepository
+import com.littlewords.aac.data.BackupStats
 import com.littlewords.aac.data.AppSettings
 import com.littlewords.aac.data.BoardContent
 import com.littlewords.aac.data.CATEGORY_ALL
@@ -217,6 +218,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (path.isNullOrBlank()) return
         viewModelScope.launch(Dispatchers.IO) {
             repository.deletePhoto(path)
+        }
+    }
+
+    fun exportBackup(uri: Uri, onResult: (Result<BackupStats>) -> Unit) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { repository.exportBackup(uri, settings, customWords) }
+            }
+            onResult(result)
+        }
+    }
+
+    fun importBackup(uri: Uri, onResult: (Result<BackupStats>) -> Unit) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { repository.importBackup(uri) }
+            }
+            result.onSuccess { backup ->
+                settings = backup.settings
+                customWords = backup.words
+                sentence = emptyList()
+                applySpeechSettings()
+            }
+            onResult(result.map { it.stats })
         }
     }
 
