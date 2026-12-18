@@ -148,7 +148,9 @@ LICENSE                    GNU General Public License v3.0
   `word_photos` folder.
 - The app has no network permission. Uninstalling the app removes its stored
   words, settings, and photos. Grown-ups shows a reminder to save a backup when
-  no backup has been saved yet or the last one is more than 30 days old.
+  no backup has been saved yet or the last one is more than 30 days old. The
+  Backup card can save a backup file in the Downloads folder with one tap, or
+  let you choose another folder.
 
 ## Fonts
 

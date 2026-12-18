@@ -1,10 +1,14 @@
 package com.littlewords.aac.data
 
+import android.content.ContentValues
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedInputStream
@@ -12,6 +16,10 @@ import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.OutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -292,6 +300,69 @@ class AppRepository(context: Context) {
         categories: List<BoardCategory>,
         wordCategories: Map<String, String>
     ): BackupStats {
+        val stream = appContext.contentResolver.openOutputStream(uri, "wt") ?: error("Cannot open the file")
+        val stats = writeBackup(stream, settings, words, categories, wordCategories)
+        markBackupDone()
+        return stats
+    }
+
+    fun exportBackupToDownloads(
+        settings: AppSettings,
+        words: List<AacSymbol>,
+        categories: List<BoardCategory>,
+        wordCategories: Map<String, String>
+    ): BackupStats {
+        val fileName = "little-words-backup-${SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.US).format(Date())}.zip"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val resolver = appContext.contentResolver
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                put(MediaStore.Downloads.MIME_TYPE, "application/zip")
+                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: error("Cannot create the file")
+            try {
+                val stream = resolver.openOutputStream(uri, "wt") ?: error("Cannot open the file")
+                val stats = writeBackup(stream, settings, words, categories, wordCategories)
+                val done = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
+                resolver.update(uri, done, null, null)
+                markBackupDone()
+                return stats
+            } catch (e: Exception) {
+                runCatching { resolver.delete(uri, null, null) }
+                throw e
+            }
+        }
+        val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        if (!dir.exists() && !dir.mkdirs()) error("Cannot open the Downloads folder")
+        val file = File(dir, fileName)
+        val temp = File(dir, "$fileName.part")
+        try {
+            val stats = FileOutputStream(temp).use { stream ->
+                writeBackup(stream, settings, words, categories, wordCategories)
+            }
+            if (!temp.renameTo(file)) error("Cannot save the backup")
+            markBackupDone()
+            return stats
+        } catch (e: Exception) {
+            runCatching { temp.delete() }
+            throw e
+        }
+    }
+
+    private fun markBackupDone() {
+        prefs.edit().putLong(KEY_LAST_BACKUP_TIME, System.currentTimeMillis()).apply()
+    }
+
+    private fun writeBackup(
+        stream: OutputStream,
+        settings: AppSettings,
+        words: List<AacSymbol>,
+        categories: List<BoardCategory>,
+        wordCategories: Map<String, String>
+    ): BackupStats {
         val photos = mutableListOf<Pair<String, File>>()
         val seenNames = mutableSetOf<String>()
         val wordArray = JSONArray()
@@ -320,7 +391,6 @@ class AppRepository(context: Context) {
             put("categories", categoriesToJson(categories))
             put("wordCategories", wordOverridesToJson(wordCategories))
         }
-        val stream = appContext.contentResolver.openOutputStream(uri, "wt") ?: error("Cannot open the file")
         ZipOutputStream(BufferedOutputStream(stream)).use { zip ->
             zip.putNextEntry(ZipEntry(JSON_ENTRY))
             zip.write(root.toString().toByteArray(Charsets.UTF_8))
@@ -331,7 +401,6 @@ class AppRepository(context: Context) {
                 zip.closeEntry()
             }
         }
-        prefs.edit().putLong(KEY_LAST_BACKUP_TIME, System.currentTimeMillis()).apply()
         return BackupStats(wordCount = words.size, photoCount = photos.size)
     }
 

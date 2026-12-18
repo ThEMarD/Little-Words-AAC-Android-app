@@ -403,6 +403,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun exportBackupToDownloads(onResult: (Result<BackupStats>) -> Unit) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    repository.exportBackupToDownloads(settings, customWords, customCategories, wordCategoryOverrides)
+                }
+            }
+            result.onSuccess { lastBackupTime = repository.loadLastBackupTime() }
+            onResult(result)
+        }
+    }
+
     fun importBackup(uri: Uri, onResult: (Result<BackupStats>) -> Unit) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {

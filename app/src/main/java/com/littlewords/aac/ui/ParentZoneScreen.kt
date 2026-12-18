@@ -1,6 +1,9 @@
 package com.littlewords.aac.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -70,6 +73,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -79,6 +83,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.littlewords.aac.MainViewModel
 import com.littlewords.aac.data.AacSymbol
 import com.littlewords.aac.data.AppSettings
@@ -1486,12 +1491,14 @@ private fun VoiceTab(
 private const val BACKUP_REMINDER_DAYS = 30
 private const val BACKUP_REMINDER_INTERVAL_MS = BACKUP_REMINDER_DAYS * 24L * 60 * 60 * 1000
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<Uri?>(null) }
+    val context = LocalContext.current
     val smallPadding = PaddingValues(horizontal = if (narrow) 8.dp else 14.dp, vertical = if (narrow) 6.dp else 8.dp)
     val textSize = if (narrow) 12.sp else 14.sp
     val buttonShape = RoundedCornerShape(if (narrow) 12.dp else 16.dp)
@@ -1502,6 +1509,24 @@ private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
         message = result.fold(success) { failure }
     }
 
+    fun startDownloadsSave() {
+        busy = true
+        message = ""
+        viewModel.exportBackupToDownloads { result ->
+            showResult(result, { "Backup saved to Downloads: ${it.wordCount} words and ${it.photoCount} photos." }, "Could not save the backup to Downloads. Please try again.")
+        }
+    }
+
+    val downloadsPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            startDownloadsSave()
+        } else {
+            isError = true
+            message = "Allow storage access to save to Downloads, or use Save backup."
+        }
+    }
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
@@ -1529,7 +1554,7 @@ private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
 
     SettingsCard(title = "Backup", emoji = "💾", narrow = narrow) {
         Text(
-            text = "Save your settings, categories, your own words, and their photos to a backup file. Restore the file on this tablet or a new one.",
+            text = "Save your settings, categories, your own words, and their photos to a backup file. Restore the file on this tablet or a new one. Save to Downloads keeps a copy in the Downloads folder with one tap.",
             fontFamily = Nunito,
             fontWeight = FontWeight.SemiBold,
             fontSize = if (narrow) 12.sp else 15.sp,
@@ -1563,16 +1588,37 @@ private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
                 color = if (isError) Terracotta else Sage
             )
         }
-        val saveButton: @Composable (Modifier) -> Unit = { modifier ->
+        val saveDownloadsButton: @Composable (Modifier) -> Unit = { modifier ->
             Button(
-                onClick = { exportLauncher.launch("little-words-backup.zip") },
+                onClick = {
+                    val canWrite = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ||
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+                        PackageManager.PERMISSION_GRANTED
+                    if (canWrite) {
+                        startDownloadsSave()
+                    } else {
+                        downloadsPermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                    }
+                },
                 enabled = !busy,
                 shape = buttonShape,
                 colors = ButtonDefaults.buttonColors(containerColor = Sage, contentColor = Ivory),
                 contentPadding = smallPadding,
                 modifier = modifier
             ) {
-                Text(text = "Save backup", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = textSize)
+                Text(text = "Save to Downloads", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = textSize)
+            }
+        }
+        val saveButton: @Composable (Modifier) -> Unit = { modifier ->
+            OutlinedButton(
+                onClick = { exportLauncher.launch("little-words-backup.zip") },
+                enabled = !busy,
+                shape = buttonShape,
+                border = BorderStroke(1.5.dp, Line),
+                contentPadding = smallPadding,
+                modifier = modifier
+            ) {
+                Text(text = "Save backup", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = textSize, color = Ink)
             }
         }
         val restoreButton: @Composable (Modifier) -> Unit = { modifier ->
@@ -1587,16 +1633,15 @@ private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
                 Text(text = "Restore backup", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = textSize, color = Ink)
             }
         }
-        if (narrow) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                saveButton(Modifier.fillMaxWidth())
-                restoreButton(Modifier.fillMaxWidth())
-            }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                saveButton(Modifier)
-                restoreButton(Modifier)
-            }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(if (narrow) 6.dp else 8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            val buttonModifier = if (narrow) Modifier.fillMaxWidth() else Modifier
+            saveDownloadsButton(buttonModifier)
+            saveButton(buttonModifier)
+            restoreButton(buttonModifier)
         }
     }
 
