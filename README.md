@@ -66,6 +66,39 @@ To build from the command line, set `ANDROID_HOME` to your Android SDK path, or
 add a `local.properties` file with `sdk.dir=/path/to/Android/Sdk`. You can also
 open the project in Android Studio and run the `app` configuration.
 
+## Signed release build
+
+A release build is signed so Android treats new versions as updates of the same app. This keeps the family's words, photos, and settings when they update. The signing key is private. Do not commit it or share it.
+
+1. Create the keystore once and keep a safe backup of it:
+
+```bash
+keytool -genkeypair -keystore keystore/little-words-release.jks -alias little-words -keyalg RSA -keysize 2048 -validity 10000
+```
+
+2. Create `keystore.properties` in the project root with the store file path and passwords:
+
+```properties
+storeFile=keystore/little-words-release.jks
+storePassword=your-store-password
+keyAlias=little-words
+keyPassword=your-key-password
+```
+
+`keystore.properties` and the `keystore` folder are ignored by git.
+
+3. Build the signed APK:
+
+```bash
+./gradlew assembleRelease
+```
+
+The APK is written to `app/build/outputs/apk/release/app-release.apk`.
+
+4. For each update, increase `versionCode` in `app/build.gradle.kts` and build with the same keystore. Install the new APK over the old app to keep its data. Do not change `applicationId`. If you lose the keystore, you cannot update an installed copy of the app.
+
+The debug build uses a different key. Uninstall the debug app before you install the release app for the first time. This removes debug app data.
+
 ## How to use
 
 1. On the first launch, read the welcome screen and tap **Start talking**.
