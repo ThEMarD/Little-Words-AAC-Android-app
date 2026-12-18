@@ -52,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -253,7 +254,11 @@ fun WordEditorSheet(
                                 modifier = Modifier.size(50.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(text = option, fontSize = 24.sp)
+                                Text(
+                                    text = option,
+                                    fontSize = 24.sp,
+                                    modifier = Modifier.clearAndSetSemantics { }
+                                )
                             }
                         }
                     }

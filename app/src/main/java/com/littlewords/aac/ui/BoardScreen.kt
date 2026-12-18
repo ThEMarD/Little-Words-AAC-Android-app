@@ -65,6 +65,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -313,7 +314,11 @@ private fun NarrowBoard(
                             modifier = Modifier.size(36.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(text = category.emoji, fontSize = 17.sp)
+                            Text(
+                                text = category.emoji,
+                                fontSize = 17.sp,
+                                modifier = Modifier.clearAndSetSemantics { }
+                            )
                         }
                     }
                 }
@@ -1003,7 +1008,11 @@ private fun BoardTopBar(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(text = "🗂️", fontSize = 14.sp)
+                        Text(
+                            text = "🗂️",
+                            fontSize = 14.sp,
+                            modifier = Modifier.clearAndSetSemantics { }
+                        )
                         Text(
                             text = "Full board view",
                             fontFamily = Nunito,
@@ -1067,7 +1076,11 @@ private fun QuickCoreButton(
                 modifier = Modifier.size(36.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = if (active) "↩" else "🗣️", fontSize = 17.sp)
+                Text(
+                    text = if (active) "↩" else "🗣️",
+                    fontSize = 17.sp,
+                    modifier = Modifier.clearAndSetSemantics { }
+                )
             }
         } else {
             Text(
@@ -1078,10 +1091,12 @@ private fun QuickCoreButton(
                 color = if (active) Sage else Ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(
-                    horizontal = if (compact) 10.dp else 14.dp,
-                    vertical = if (compact) 7.dp else 9.dp
-                )
+                modifier = Modifier
+                    .clearAndSetSemantics { }
+                    .padding(
+                        horizontal = if (compact) 10.dp else 14.dp,
+                        vertical = if (compact) 7.dp else 9.dp
+                    )
             )
         }
     }
@@ -1109,7 +1124,8 @@ private fun CategoryRail(
                 shape = RoundedCornerShape(50),
                 color = if (selected) palette.accent else Ivory,
                 contentColor = if (selected) Ivory else Ink,
-                border = if (selected) null else BorderStroke(1.dp, Line)
+                border = if (selected) null else BorderStroke(1.dp, Line),
+                modifier = Modifier.semantics { this.selected = selected }
             ) {
                 Row(
                     modifier = Modifier.padding(
@@ -1119,7 +1135,11 @@ private fun CategoryRail(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)
                 ) {
-                    Text(text = category.emoji, fontSize = if (compact) 13.sp else 15.sp)
+                    Text(
+                        text = category.emoji,
+                        fontSize = if (compact) 13.sp else 15.sp,
+                        modifier = Modifier.clearAndSetSemantics { }
+                    )
                     Text(
                         text = category.title,
                         fontFamily = Nunito,
@@ -1251,7 +1271,8 @@ private fun EmptyMyWords(onOpenParent: () -> Unit, myWords: Boolean, customCateg
                     customCategory -> "📁"
                     else -> "🙈"
                 },
-                fontSize = 48.sp
+                fontSize = 48.sp,
+                modifier = Modifier.clearAndSetSemantics { }
             )
             Spacer(Modifier.height(10.dp))
             Text(
@@ -1350,6 +1371,7 @@ private fun SentenceHistoryButtons(
     ) {
         HistoryPill(
             text = "↶ Undo",
+            spoken = "Undo",
             enabled = canUndo,
             onClick = onUndo,
             small = small,
@@ -1357,6 +1379,7 @@ private fun SentenceHistoryButtons(
         )
         HistoryPill(
             text = "🕘 Recent",
+            spoken = "Recent",
             enabled = hasRecent,
             onClick = onOpenRecent,
             small = small,
@@ -1368,6 +1391,7 @@ private fun SentenceHistoryButtons(
 @Composable
 private fun HistoryPill(
     text: String,
+    spoken: String,
     enabled: Boolean,
     onClick: () -> Unit,
     small: Boolean,
@@ -1394,10 +1418,12 @@ private fun HistoryPill(
                 emphasized -> Sage
                 else -> Ink
             },
-            modifier = Modifier.padding(
-                horizontal = if (small) 7.dp else 10.dp,
-                vertical = if (small) 4.dp else 6.dp
-            )
+            modifier = Modifier
+                .clearAndSetSemantics { contentDescription = spoken }
+                .padding(
+                    horizontal = if (small) 7.dp else 10.dp,
+                    vertical = if (small) 4.dp else 6.dp
+                )
         )
     }
 }
@@ -1446,7 +1472,11 @@ private fun RecentSentencesDialog(viewModel: MainViewModel, onDismiss: () -> Uni
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
                             color = Ink,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                            modifier = Modifier
+                                .clearAndSetSemantics {
+                                    contentDescription = recent.words.joinToString(" ") { it.label }
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
                         )
                     }
                 }
@@ -1579,6 +1609,7 @@ private fun BackspaceButton(
     ) {
         Text(
             text = "⌫",
+            modifier = Modifier.clearAndSetSemantics { },
             fontFamily = Nunito,
             fontWeight = FontWeight.Bold,
             fontSize = if (tiny) 18.sp else if (dense) 20.sp else 22.sp,
@@ -1698,7 +1729,11 @@ private fun SentenceChip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)
         ) {
-            Text(text = word.emoji, fontSize = if (compact) 18.sp else 20.sp)
+            Text(
+                text = word.emoji,
+                fontSize = if (compact) 18.sp else 20.sp,
+                modifier = Modifier.clearAndSetSemantics { }
+            )
             Text(
                 text = word.label,
                 fontFamily = Nunito,

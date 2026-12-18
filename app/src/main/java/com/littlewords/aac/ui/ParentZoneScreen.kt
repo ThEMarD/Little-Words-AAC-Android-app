@@ -75,6 +75,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -1046,7 +1047,11 @@ private fun CategoryEditorDialog(
                                 modifier = Modifier.size(44.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(text = option, fontSize = 21.sp)
+                                Text(
+                                    text = option,
+                                    fontSize = 21.sp,
+                                    modifier = Modifier.clearAndSetSemantics { }
+                                )
                             }
                         }
                     }

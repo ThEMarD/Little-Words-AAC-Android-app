@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -97,7 +98,7 @@ fun SymbolVisual(
     if (bitmap != null) {
         Image(
             bitmap = bitmap,
-            contentDescription = symbol.label,
+            contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = modifier.clip(RoundedCornerShape(corner))
         )
@@ -105,7 +106,8 @@ fun SymbolVisual(
         Text(
             text = symbol.emoji,
             fontSize = emojiSize.sp,
-            lineHeight = (emojiSize * 1.15f).sp
+            lineHeight = (emojiSize * 1.15f).sp,
+            modifier = Modifier.clearAndSetSemantics { }
         )
     }
 }
