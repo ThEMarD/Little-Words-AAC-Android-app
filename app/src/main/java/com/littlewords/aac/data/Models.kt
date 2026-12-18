@@ -33,6 +33,10 @@ data class AppSettings(
         symbol.categoryId in hiddenCategories || symbol.id in hiddenWords
 }
 
+data class RecentSentence(val words: List<AacSymbol>) {
+    val spoken: String = words.joinToString(" ") { it.spoken }
+}
+
 data class CustomWordInput(
     val id: String? = null,
     val label: String,

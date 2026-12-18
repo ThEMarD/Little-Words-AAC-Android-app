@@ -12,6 +12,9 @@ The app works fully on the device. It has no accounts, no ads, and no internet a
 - **Sentence building**: Tap cards to add words to a sentence. Tap a word in the
   sentence to remove it. Use Backspace, Clear, and Speak. Quick phrases speak as
   soon as they are tapped.
+- **Undo and recent sentences**: Tap Undo to bring back the last change to the
+  sentence. Tap Recent to pick one of the last 5 spoken sentences and say it
+  again.
 - **My words**: Add your own words and phrases in the Grown-ups area. Choose an
   emoji or a photo from the phone. Set the spoken text and choose whether the
   word speaks at once or joins a sentence.

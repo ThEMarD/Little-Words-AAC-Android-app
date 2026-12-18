@@ -3,6 +3,7 @@ package com.littlewords.aac
 import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -17,6 +18,7 @@ import com.littlewords.aac.data.CATEGORY_ALL
 import com.littlewords.aac.data.CATEGORY_CORE
 import com.littlewords.aac.data.CATEGORY_MINE
 import com.littlewords.aac.data.CustomWordInput
+import com.littlewords.aac.data.RecentSentence
 import com.littlewords.aac.data.SymbolKind
 import com.littlewords.aac.speech.SpeechController
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +51,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     var selectedCategoryId by mutableStateOf(CATEGORY_CORE)
         private set
     var sentence by mutableStateOf(listOf<AacSymbol>())
+        private set
+    private val undoStack = mutableStateListOf<List<AacSymbol>>()
+    val canUndo: Boolean get() = undoStack.isNotEmpty()
+    var recentSentences by mutableStateOf(repository.loadRecentSentences())
         private set
 
     init {
@@ -109,10 +115,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun onSymbolTapped(symbol: AacSymbol) {
         if (symbol.kind == SymbolKind.Phrase) {
             speech.speak(symbol.spoken)
+            rememberRecent(listOf(symbol))
             return
         }
         if (sentence.size >= MAX_SENTENCE) return
-        sentence = sentence + symbol
+        changeSentence(sentence + symbol)
         if (settings.autoSpeakEachWord) {
             speech.speak(symbol.spoken)
         }
@@ -122,6 +129,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val text = sentence.joinToString(" ") { it.spoken }
         if (text.isBlank()) return
         speech.speak(text)
+        rememberRecent(sentence)
     }
 
     fun stopSpeech() {
@@ -130,18 +138,47 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun removeWordAt(index: Int) {
         if (index in sentence.indices) {
-            sentence = sentence.toMutableList().also { it.removeAt(index) }
+            changeSentence(sentence.toMutableList().also { it.removeAt(index) })
         }
     }
 
     fun backspace() {
         if (sentence.isNotEmpty()) {
-            sentence = sentence.dropLast(1)
+            changeSentence(sentence.dropLast(1))
         }
     }
 
     fun clearSentence() {
-        sentence = emptyList()
+        if (sentence.isNotEmpty()) {
+            changeSentence(emptyList())
+        }
+    }
+
+    fun undo() {
+        val previous = undoStack.removeLastOrNull() ?: return
+        sentence = previous
+    }
+
+    fun useRecentSentence(recent: RecentSentence) {
+        changeSentence(recent.words)
+        speech.speak(recent.spoken)
+    }
+
+    private fun changeSentence(updated: List<AacSymbol>) {
+        if (updated == sentence) return
+        undoStack.add(sentence)
+        if (undoStack.size > MAX_UNDO) undoStack.removeAt(0)
+        sentence = updated
+    }
+
+    private fun rememberRecent(words: List<AacSymbol>) {
+        if (words.isEmpty()) return
+        val entry = RecentSentence(words)
+        val updated = (listOf(entry) + recentSentences.filterNot { it.spoken == entry.spoken })
+            .take(MAX_RECENT)
+        if (updated == recentSentences) return
+        recentSentences = updated
+        repository.saveRecentSentences(updated)
     }
 
     fun setSpeechRate(value: Float) {
@@ -276,6 +313,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 settings = backup.settings
                 customWords = backup.words
                 sentence = emptyList()
+                undoStack.clear()
                 applySpeechSettings()
             }
             onResult(result.map { it.stats })
@@ -293,5 +331,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         const val MAX_SENTENCE = 12
+        const val MAX_UNDO = 10
+        const val MAX_RECENT = 5
     }
 }

@@ -95,6 +95,53 @@ class AppRepository(context: Context) {
         prefs.edit().putString(KEY_CUSTOM_WORDS, customWordsJson(words)).apply()
     }
 
+    fun loadRecentSentences(): List<RecentSentence> {
+        val raw = prefs.getString(KEY_RECENT_SENTENCES, null) ?: return emptyList()
+        return runCatching {
+            val array = JSONArray(raw)
+            buildList {
+                for (i in 0 until array.length()) {
+                    val sentenceArray = array.optJSONArray(i) ?: continue
+                    val words = buildList {
+                        for (j in 0 until sentenceArray.length()) {
+                            val obj = sentenceArray.optJSONObject(j) ?: continue
+                            val label = obj.optString("label").trim()
+                            if (label.isEmpty()) continue
+                            add(
+                                AacSymbol(
+                                    id = "recent_${i}_$j",
+                                    label = label,
+                                    emoji = obj.optString("emoji").ifBlank { "⭐" },
+                                    spoken = obj.optString("spoken").ifBlank { label },
+                                    categoryId = CATEGORY_CORE
+                                )
+                            )
+                        }
+                    }
+                    if (words.isNotEmpty()) add(RecentSentence(words))
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveRecentSentences(sentences: List<RecentSentence>) {
+        val array = JSONArray()
+        sentences.forEach { sentence ->
+            val wordArray = JSONArray()
+            sentence.words.forEach { word ->
+                wordArray.put(
+                    JSONObject().apply {
+                        put("label", word.label)
+                        put("emoji", word.emoji)
+                        put("spoken", word.spoken)
+                    }
+                )
+            }
+            array.put(wordArray)
+        }
+        prefs.edit().putString(KEY_RECENT_SENTENCES, array.toString()).apply()
+    }
+
     private fun putCustomWords(editor: SharedPreferences.Editor, words: List<AacSymbol>): SharedPreferences.Editor =
         editor.putString(KEY_CUSTOM_WORDS, customWordsJson(words))
 
@@ -364,5 +411,6 @@ class AppRepository(context: Context) {
         const val KEY_HIDDEN_WORDS = "hidden_words"
         const val KEY_CUSTOM_WORDS = "custom_words"
         const val KEY_LAST_BACKUP_TIME = "last_backup_time"
+        const val KEY_RECENT_SENTENCES = "recent_sentences"
     }
 }

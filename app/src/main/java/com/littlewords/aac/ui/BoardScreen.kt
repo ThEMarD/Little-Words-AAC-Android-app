@@ -39,6 +39,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -48,10 +49,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -86,6 +90,8 @@ fun BoardScreen(viewModel: MainViewModel, onOpenParent: () -> Unit) {
     val widthDp = paneSize.width
     val heightDp = paneSize.height
     val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
+    var showRecent by remember { mutableStateOf(false) }
+    val openRecent: () -> Unit = { showRecent = true }
     // Short windows (landscape phones, 7-inch tablets and half-screen
     // split-screen) use the side panel, so the grid keeps at least two rows.
     val useSidePanel = heightDp < 640.dp
@@ -112,12 +118,18 @@ fun BoardScreen(viewModel: MainViewModel, onOpenParent: () -> Unit) {
     val minTouch = if (tinyPanel) 0.dp else LocalMinimumInteractiveComponentSize.current
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides minTouch) {
         if (narrowPanel) {
-            NarrowBoard(viewModel = viewModel, symbols = symbols, onOpenParent = onOpenParent)
+            NarrowBoard(
+                viewModel = viewModel,
+                symbols = symbols,
+                onOpenParent = onOpenParent,
+                onOpenRecent = openRecent
+            )
         } else if (useSidePanel) {
             Row(modifier = Modifier.fillMaxSize().background(Oat)) {
                 SentenceSidePanel(
                     viewModel = viewModel,
                     onOpenParent = onOpenParent,
+                    onOpenRecent = openRecent,
                     compact = compactPanel,
                     dense = densePanel,
                     tiny = tinyPanel,
@@ -155,6 +167,10 @@ fun BoardScreen(viewModel: MainViewModel, onOpenParent: () -> Unit) {
                     SentenceBar(
                         sentence = viewModel.sentence,
                         isSpeaking = viewModel.speech.isSpeaking,
+                        canUndo = viewModel.canUndo,
+                        hasRecent = viewModel.recentSentences.isNotEmpty(),
+                        onUndo = viewModel::undo,
+                        onOpenRecent = openRecent,
                         onRemove = viewModel::removeWordAt,
                         onBackspace = viewModel::backspace,
                         onClear = viewModel::clearSentence,
@@ -185,13 +201,17 @@ fun BoardScreen(viewModel: MainViewModel, onOpenParent: () -> Unit) {
             }
         }
     }
+    if (showRecent) {
+        RecentSentencesDialog(viewModel = viewModel, onDismiss = { showRecent = false })
+    }
 }
 
 @Composable
 private fun NarrowBoard(
     viewModel: MainViewModel,
     symbols: List<AacSymbol>,
-    onOpenParent: () -> Unit
+    onOpenParent: () -> Unit,
+    onOpenRecent: () -> Unit
 ) {
     val hasWords = viewModel.sentence.isNotEmpty()
     val isSpeaking = viewModel.speech.isSpeaking
@@ -213,6 +233,14 @@ private fun NarrowBoard(
             Spacer(Modifier.weight(1f))
             LockIconButton(onClick = onOpenParent, color = Ivory)
         }
+        SentenceHistoryButtons(
+            canUndo = viewModel.canUndo,
+            hasRecent = viewModel.recentSentences.isNotEmpty(),
+            onUndo = viewModel::undo,
+            onOpenRecent = onOpenRecent,
+            small = true,
+            modifier = Modifier.align(Alignment.End)
+        )
         SentenceBoxContent(
             sentence = viewModel.sentence,
             onRemove = viewModel::removeWordAt,
@@ -334,6 +362,7 @@ private fun LockIconButton(onClick: () -> Unit, color: Color, modifier: Modifier
 private fun SentenceSidePanel(
     viewModel: MainViewModel,
     onOpenParent: () -> Unit,
+    onOpenRecent: () -> Unit,
     compact: Boolean,
     dense: Boolean,
     tiny: Boolean,
@@ -416,8 +445,20 @@ private fun SentenceSidePanel(
             if (!dense && !tiny) {
                 SentenceHeader(
                     isSpeaking = isSpeaking,
-                    hasWords = hasWords,
+                    canUndo = viewModel.canUndo,
+                    hasRecent = viewModel.recentSentences.isNotEmpty(),
+                    onUndo = viewModel::undo,
+                    onOpenRecent = onOpenRecent,
                     compact = compact
+                )
+            } else {
+                SentenceHistoryButtons(
+                    canUndo = viewModel.canUndo,
+                    hasRecent = viewModel.recentSentences.isNotEmpty(),
+                    onUndo = viewModel::undo,
+                    onOpenRecent = onOpenRecent,
+                    small = true,
+                    modifier = Modifier.align(Alignment.End)
                 )
             }
             if (tiny) {
@@ -1130,20 +1171,30 @@ private fun EmptyMyWords(onOpenParent: () -> Unit, myWords: Boolean) {
 }
 
 @Composable
-private fun SentenceHeader(isSpeaking: Boolean, hasWords: Boolean, compact: Boolean = false) {
+private fun SentenceHeader(
+    isSpeaking: Boolean,
+    canUndo: Boolean,
+    hasRecent: Boolean,
+    onUndo: () -> Unit,
+    onOpenRecent: () -> Unit,
+    compact: Boolean = false
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(
-            text = "YOUR SENTENCE",
-            fontFamily = Nunito,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 11.sp,
-            letterSpacing = 1.2.sp,
-            color = InkSoft
-        )
-        if (!compact) {
+        if (compact) {
+            Spacer(Modifier.weight(1f))
+        } else {
+            Text(
+                text = "YOUR SENTENCE",
+                fontFamily = Nunito,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 11.sp,
+                letterSpacing = 1.2.sp,
+                color = InkSoft
+            )
             Spacer(Modifier.weight(1f))
             if (isSpeaking) {
                 Text(
@@ -1153,23 +1204,158 @@ private fun SentenceHeader(isSpeaking: Boolean, hasWords: Boolean, compact: Bool
                     fontSize = 12.sp,
                     color = Terracotta
                 )
-            } else if (hasWords) {
+            }
+        }
+        SentenceHistoryButtons(
+            canUndo = canUndo,
+            hasRecent = hasRecent,
+            onUndo = onUndo,
+            onOpenRecent = onOpenRecent,
+            small = compact
+        )
+    }
+}
+
+@Composable
+private fun SentenceHistoryButtons(
+    canUndo: Boolean,
+    hasRecent: Boolean,
+    onUndo: () -> Unit,
+    onOpenRecent: () -> Unit,
+    small: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(if (small) 4.dp else 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        HistoryPill(
+            text = "↶ Undo",
+            enabled = canUndo,
+            onClick = onUndo,
+            small = small,
+            emphasized = true
+        )
+        HistoryPill(
+            text = "🕘 Recent",
+            enabled = hasRecent,
+            onClick = onOpenRecent,
+            small = small,
+            emphasized = false
+        )
+    }
+}
+
+@Composable
+private fun HistoryPill(
+    text: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    small: Boolean,
+    emphasized: Boolean
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(50),
+        color = when {
+            !enabled -> Oat
+            emphasized -> SageSoft
+            else -> Ivory
+        },
+        border = if (emphasized && enabled) null else BorderStroke(1.dp, Line)
+    ) {
+        Text(
+            text = text,
+            fontFamily = Nunito,
+            fontWeight = FontWeight.Bold,
+            fontSize = if (small) 11.sp else 13.sp,
+            color = when {
+                !enabled -> InkSoft.copy(alpha = 0.4f)
+                emphasized -> Sage
+                else -> Ink
+            },
+            modifier = Modifier.padding(
+                horizontal = if (small) 7.dp else 10.dp,
+                vertical = if (small) 4.dp else 6.dp
+            )
+        )
+    }
+}
+
+@Composable
+private fun RecentSentencesDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Ivory,
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                text = "Recent sentences",
+                fontFamily = Nunito,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 22.sp,
+                color = Ink
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
-                    text = "Tap a word to remove it",
+                    text = "Tap a sentence to say it again.",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
+                    fontSize = 14.sp,
+                    color = InkSoft
+                )
+                viewModel.recentSentences.forEach { recent ->
+                    Surface(
+                        onClick = {
+                            viewModel.useRecentSentence(recent)
+                            onDismiss()
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        color = Oat,
+                        border = BorderStroke(1.dp, Line),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = recent.words.joinToString(" ") { "${it.emoji} ${it.label}" },
+                            fontFamily = Nunito,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = Ink,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = "Close",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
                     color = InkSoft
                 )
             }
         }
-    }
+    )
 }
 
 @Composable
 private fun SentenceBar(
     sentence: List<AacSymbol>,
     isSpeaking: Boolean,
+    canUndo: Boolean,
+    hasRecent: Boolean,
+    onUndo: () -> Unit,
+    onOpenRecent: () -> Unit,
     onRemove: (Int) -> Unit,
     onBackspace: () -> Unit,
     onClear: () -> Unit,
@@ -1187,7 +1373,13 @@ private fun SentenceBar(
                 .navigationBarsPadding()
                 .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
         ) {
-            SentenceHeader(isSpeaking = isSpeaking, hasWords = sentence.isNotEmpty())
+            SentenceHeader(
+                isSpeaking = isSpeaking,
+                canUndo = canUndo,
+                hasRecent = hasRecent,
+                onUndo = onUndo,
+                onOpenRecent = onOpenRecent
+            )
             Spacer(Modifier.height(6.dp))
             Box(
                 modifier = Modifier
