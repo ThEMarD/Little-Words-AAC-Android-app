@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -64,6 +66,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -72,12 +75,15 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlewords.aac.MainViewModel
 import com.littlewords.aac.data.AacSymbol
+import com.littlewords.aac.data.AppSettings
 import com.littlewords.aac.data.BackupStats
+import com.littlewords.aac.data.BoardContent
 import com.littlewords.aac.data.SymbolKind
 import com.littlewords.aac.speech.VoiceOption
 
@@ -229,6 +235,7 @@ fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
     var editingWord by remember { mutableStateOf<AacSymbol?>(null) }
     var wordToDelete by remember { mutableStateOf<AacSymbol?>(null) }
     var showVoicePicker by remember { mutableStateOf(false) }
+    var showBoardWords by remember { mutableStateOf(false) }
     val narrow = LocalPaneSize.current.width < NarrowPaneWidth
 
     Scaffold(
@@ -270,6 +277,7 @@ fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
                     VoiceTab(
                         viewModel = viewModel,
                         onOpenVoicePicker = { showVoicePicker = true },
+                        onOpenBoardWords = { showBoardWords = true },
                         narrow = narrow
                     )
                 }
@@ -343,6 +351,10 @@ fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
             },
             onDismiss = { showVoicePicker = false }
         )
+    }
+
+    if (showBoardWords) {
+        BoardWordsDialog(viewModel = viewModel, onDismiss = { showBoardWords = false })
     }
 }
 
@@ -668,7 +680,12 @@ private fun CustomWordRow(
 }
 
 @Composable
-private fun VoiceTab(viewModel: MainViewModel, onOpenVoicePicker: () -> Unit, narrow: Boolean) {
+private fun VoiceTab(
+    viewModel: MainViewModel,
+    onOpenVoicePicker: () -> Unit,
+    onOpenBoardWords: () -> Unit,
+    narrow: Boolean
+) {
     val settings = viewModel.settings
     val speech = viewModel.speech
     val smallButtonPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
@@ -789,6 +806,40 @@ private fun VoiceTab(viewModel: MainViewModel, onOpenVoicePicker: () -> Unit, na
                     onChange = viewModel::setBigButtons,
                     narrow = narrow
                 )
+            }
+        }
+        item {
+            SettingsCard(title = "Board words", emoji = "🗂️", narrow = narrow) {
+                val shownBuiltIn = shownBuiltInCount(settings)
+                Text(
+                    text = "Hide words or whole categories your child does not need. Hidden words do not show on the board or in Full board view.",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (narrow) 12.sp else 15.sp,
+                    color = InkSoft
+                )
+                Text(
+                    text = "$shownBuiltIn of ${BoardContent.all.size} built-in words and phrases show on the board.",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (narrow) 12.sp else 13.sp,
+                    color = InkSoft
+                )
+                OutlinedButton(
+                    onClick = onOpenBoardWords,
+                    shape = RoundedCornerShape(if (narrow) 12.dp else 16.dp),
+                    border = BorderStroke(1.5.dp, Line),
+                    contentPadding = if (narrow) smallButtonPadding else PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = if (narrow) Modifier.fillMaxWidth() else Modifier
+                ) {
+                    Text(
+                        text = "Choose board words",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = if (narrow) 12.sp else 14.sp,
+                        color = Ink
+                    )
+                }
             }
         }
         item {
@@ -1092,6 +1143,18 @@ private fun SliderRow(
     }
 }
 
+private fun shownBuiltInCount(settings: AppSettings): Int =
+    BoardContent.all.count { !settings.hides(it) }
+
+@Composable
+private fun sageSwitchColors() = SwitchDefaults.colors(
+    checkedThumbColor = Ivory,
+    checkedTrackColor = Sage,
+    uncheckedThumbColor = Ivory,
+    uncheckedTrackColor = Color(0xFFDCD3C2),
+    uncheckedBorderColor = Line
+)
+
 @Composable
 private fun SwitchRow(
     title: String,
@@ -1127,13 +1190,7 @@ private fun SwitchRow(
             Switch(
                 checked = checked,
                 onCheckedChange = onChange,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Ivory,
-                    checkedTrackColor = Sage,
-                    uncheckedThumbColor = Ivory,
-                    uncheckedTrackColor = Color(0xFFDCD3C2),
-                    uncheckedBorderColor = Line
-                )
+                colors = sageSwitchColors()
             )
         }
     } else {
@@ -1166,13 +1223,7 @@ private fun SwitchRow(
             Switch(
                 checked = checked,
                 onCheckedChange = onChange,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Ivory,
-                    checkedTrackColor = Sage,
-                    uncheckedThumbColor = Ivory,
-                    uncheckedTrackColor = Color(0xFFDCD3C2),
-                    uncheckedBorderColor = Line
-                )
+                colors = sageSwitchColors()
             )
         }
     }
@@ -1279,4 +1330,128 @@ private fun VoiceRow(
             )
         }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BoardWordsDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
+    val settings = viewModel.settings
+    val hiddenCategories = settings.hiddenCategories
+    val hiddenWords = settings.hiddenWords
+    val shown = shownBuiltInCount(settings)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Ivory,
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                text = "Choose board words",
+                fontFamily = Nunito,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 22.sp,
+                color = Ink
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "$shown of ${BoardContent.all.size} built-in words and phrases show on the board. Turn a category off to hide all its words, or tap a word to hide just that word.",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    color = InkSoft
+                )
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 320.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(BoardContent.hideableCategories, key = { it.id }) { category ->
+                        val categoryHidden = category.id in hiddenCategories
+                        val words = BoardContent.symbolsFor(category.id)
+                        val categoryShown = if (categoryHidden) 0 else words.count { it.id !in hiddenWords }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Oat)
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(text = category.emoji, fontSize = 18.sp)
+                                Spacer(Modifier.width(6.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = category.title,
+                                        fontFamily = Nunito,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                        color = Ink
+                                    )
+                                    Text(
+                                        text = "$categoryShown of ${words.size} shown",
+                                        fontFamily = Nunito,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp,
+                                        color = InkSoft
+                                    )
+                                }
+                                Switch(
+                                    checked = !categoryHidden,
+                                    onCheckedChange = { checked -> viewModel.setCategoryHidden(category.id, !checked) },
+                                    colors = sageSwitchColors()
+                                )
+                            }
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                words.forEach { word ->
+                                    val hidden = word.id in hiddenWords
+                                    Surface(
+                                        onClick = { viewModel.setWordHidden(word.id, !hidden) },
+                                        enabled = !categoryHidden,
+                                        shape = RoundedCornerShape(50),
+                                        color = if (hidden) Oat else Ivory,
+                                        border = BorderStroke(1.dp, Line),
+                                        modifier = Modifier.alpha(if (categoryHidden || hidden) 0.45f else 1f)
+                                    ) {
+                                        Text(
+                                            text = "${word.emoji} ${word.label}",
+                                            fontFamily = Nunito,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.sp,
+                                            color = if (hidden) InkSoft else Ink,
+                                            textDecoration = if (hidden) TextDecoration.LineThrough else null,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (hiddenCategories.isNotEmpty() || hiddenWords.isNotEmpty()) {
+                    TextButton(onClick = viewModel::showAllBoardWords) {
+                        Text(
+                            text = "Show all words",
+                            fontFamily = Nunito,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = Sage
+                        )
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(text = "Close", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = InkSoft)
+                }
+            }
+        }
+    )
 }

@@ -25,8 +25,13 @@ data class AppSettings(
     val autoSpeakEachWord: Boolean = false,
     val bigButtons: Boolean = false,
     val fullBoardView: Boolean = false,
-    val voiceName: String? = null
-)
+    val voiceName: String? = null,
+    val hiddenCategories: Set<String> = emptySet(),
+    val hiddenWords: Set<String> = emptySet()
+) {
+    fun hides(symbol: AacSymbol): Boolean =
+        symbol.categoryId in hiddenCategories || symbol.id in hiddenWords
+}
 
 data class CustomWordInput(
     val id: String? = null,

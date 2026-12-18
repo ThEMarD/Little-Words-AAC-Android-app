@@ -18,6 +18,8 @@ The app works fully on the device. It has no accounts, no ads, and no internet a
 - **Voice and board settings**: Change speech speed and pitch, choose an English
   text-to-speech voice, turn on "Speak each word as it is tapped", or use
   bigger buttons. A test voice button reads a short sample.
+- **Board words**: Hide built-in categories or single words in Grown-ups so the
+  board only shows what your child needs. Hidden items are kept in backups.
 - **Grown-ups gate**: Settings open after a simple addition question, so young
   children do not change the setup by accident.
 - **Tablets**: The "Full board view" button shows every word and phrase on one

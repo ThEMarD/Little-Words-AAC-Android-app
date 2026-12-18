@@ -11,6 +11,7 @@ import com.littlewords.aac.data.AacSymbol
 import com.littlewords.aac.data.AppRepository
 import com.littlewords.aac.data.BackupStats
 import com.littlewords.aac.data.AppSettings
+import com.littlewords.aac.data.BoardCategory
 import com.littlewords.aac.data.BoardContent
 import com.littlewords.aac.data.CATEGORY_ALL
 import com.littlewords.aac.data.CATEGORY_CORE
@@ -30,7 +31,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = AppRepository(application)
     val speech = SpeechController(application)
 
-    val categories = BoardContent.categories
+    val categories: List<BoardCategory>
+        get() = BoardContent.categories.filter {
+            it.id !in BoardContent.hideableCategoryIds || it.id !in settings.hiddenCategories
+        }
 
     var screen by mutableStateOf(if (repository.loadSettings().welcomeSeen) Screen.Board else Screen.Welcome)
         private set
@@ -49,12 +53,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         applySpeechSettings()
     }
 
-    fun allSymbols(): List<AacSymbol> = BoardContent.all + customWords
+    fun allSymbols(): List<AacSymbol> =
+        BoardContent.all.filterNot { settings.hides(it) } + customWords
 
     fun selectedSymbols(): List<AacSymbol> = when (selectedCategoryId) {
         CATEGORY_ALL -> allSymbols()
         CATEGORY_MINE -> customWords
-        else -> BoardContent.symbolsFor(selectedCategoryId)
+        else -> BoardContent.symbolsFor(selectedCategoryId).filterNot { settings.hides(it) }
     }
 
     private fun applySpeechSettings() {
@@ -159,6 +164,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setFullBoardView(enabled: Boolean) {
         persistSettings(settings.copy(fullBoardView = enabled))
+    }
+
+    fun setCategoryHidden(categoryId: String, hidden: Boolean) {
+        if (categoryId !in BoardContent.hideableCategoryIds) return
+        val hiddenCategories =
+            if (hidden) settings.hiddenCategories + categoryId else settings.hiddenCategories - categoryId
+        persistSettings(settings.copy(hiddenCategories = hiddenCategories))
+        if (hidden && selectedCategoryId == categoryId) {
+            selectedCategoryId = categories.firstOrNull { it.id in BoardContent.hideableCategoryIds }?.id
+                ?: CATEGORY_ALL
+        }
+    }
+
+    fun setWordHidden(wordId: String, hidden: Boolean) {
+        if (wordId !in BoardContent.builtInIds) return
+        val hiddenWords = if (hidden) settings.hiddenWords + wordId else settings.hiddenWords - wordId
+        persistSettings(settings.copy(hiddenWords = hiddenWords))
+    }
+
+    fun showAllBoardWords() {
+        persistSettings(settings.copy(hiddenCategories = emptySet(), hiddenWords = emptySet()))
     }
 
     fun resetVoiceSettings() {

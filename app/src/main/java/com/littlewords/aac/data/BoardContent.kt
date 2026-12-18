@@ -149,5 +149,12 @@ object BoardContent {
 
     val all: List<AacSymbol> = builtInWords + quickPhrases
 
+    val builtInIds: Set<String> = all.map { it.id }.toSet()
+
+    val hideableCategories: List<BoardCategory> =
+        categories.filter { it.id != CATEGORY_ALL && it.id != CATEGORY_MINE }
+
+    val hideableCategoryIds: Set<String> = hideableCategories.map { it.id }.toSet()
+
     fun symbolsFor(categoryId: String): List<AacSymbol> = all.filter { it.categoryId == categoryId }
 }

@@ -41,7 +41,9 @@ class AppRepository(context: Context) {
         autoSpeakEachWord = prefs.getBoolean(KEY_AUTO_SPEAK, false),
         bigButtons = prefs.getBoolean(KEY_BIG_BUTTONS, false),
         fullBoardView = prefs.getBoolean(KEY_FULL_BOARD_VIEW, false),
-        voiceName = prefs.getString(KEY_VOICE_NAME, null)
+        voiceName = prefs.getString(KEY_VOICE_NAME, null),
+        hiddenCategories = prefs.getStringSet(KEY_HIDDEN_CATEGORIES, emptySet()).orEmpty().toSet(),
+        hiddenWords = prefs.getStringSet(KEY_HIDDEN_WORDS, emptySet()).orEmpty().toSet()
     )
 
     fun saveSettings(settings: AppSettings) {
@@ -57,6 +59,8 @@ class AppRepository(context: Context) {
             .putBoolean(KEY_BIG_BUTTONS, settings.bigButtons)
             .putBoolean(KEY_FULL_BOARD_VIEW, settings.fullBoardView)
             .putString(KEY_VOICE_NAME, settings.voiceName)
+            .putStringSet(KEY_HIDDEN_CATEGORIES, settings.hiddenCategories)
+            .putStringSet(KEY_HIDDEN_WORDS, settings.hiddenWords)
 
     fun loadCustomWords(): List<AacSymbol> {
         val raw = prefs.getString(KEY_CUSTOM_WORDS, null) ?: return emptyList()
@@ -289,6 +293,8 @@ class AppRepository(context: Context) {
         put("bigButtons", settings.bigButtons)
         put("fullBoardView", settings.fullBoardView)
         put("voiceName", settings.voiceName ?: "")
+        put("hiddenCategories", JSONArray(settings.hiddenCategories.sorted()))
+        put("hiddenWords", JSONArray(settings.hiddenWords.sorted()))
     }
 
     private fun settingsFromJson(obj: JSONObject?): AppSettings {
@@ -304,8 +310,20 @@ class AppRepository(context: Context) {
             autoSpeakEachWord = obj.optBoolean("autoSpeakEachWord", defaults.autoSpeakEachWord),
             bigButtons = obj.optBoolean("bigButtons", defaults.bigButtons),
             fullBoardView = obj.optBoolean("fullBoardView", defaults.fullBoardView),
-            voiceName = obj.optString("voiceName").ifBlank { null }
+            voiceName = obj.optString("voiceName").ifBlank { null },
+            hiddenCategories = readIds(obj.optJSONArray("hiddenCategories"), BoardContent.hideableCategoryIds),
+            hiddenWords = readIds(obj.optJSONArray("hiddenWords"), BoardContent.builtInIds)
         )
+    }
+
+    private fun readIds(array: JSONArray?, valid: Set<String>): Set<String> {
+        if (array == null) return emptySet()
+        return buildSet {
+            for (i in 0 until array.length()) {
+                val id = array.optString(i)
+                if (id in valid) add(id)
+            }
+        }
     }
 
     private fun ZipInputStream.readEntryBytes(limit: Int): ByteArray {
@@ -338,6 +356,8 @@ class AppRepository(context: Context) {
         const val KEY_BIG_BUTTONS = "big_buttons"
         const val KEY_FULL_BOARD_VIEW = "full_board_view"
         const val KEY_VOICE_NAME = "voice_name"
+        const val KEY_HIDDEN_CATEGORIES = "hidden_categories"
+        const val KEY_HIDDEN_WORDS = "hidden_words"
         const val KEY_CUSTOM_WORDS = "custom_words"
     }
 }

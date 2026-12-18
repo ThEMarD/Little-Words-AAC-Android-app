@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.sp
 import com.littlewords.aac.MainViewModel
 import com.littlewords.aac.data.AacSymbol
 import com.littlewords.aac.data.BoardCategory
+import com.littlewords.aac.data.CATEGORY_MINE
 import com.littlewords.aac.data.SymbolKind
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -271,7 +272,7 @@ private fun NarrowBoard(
             }
         }
         if (symbols.isEmpty()) {
-            EmptyMyWords(onOpenParent = onOpenParent)
+            EmptyMyWords(onOpenParent = onOpenParent, myWords = viewModel.selectedCategoryId == CATEGORY_MINE)
         } else {
             val gridState = rememberLazyGridState()
             Box(modifier = Modifier.fillMaxSize()) {
@@ -801,7 +802,7 @@ private fun BoardBody(
         }
 
         if (symbols.isEmpty()) {
-            EmptyMyWords(onOpenParent = onOpenParent)
+            EmptyMyWords(onOpenParent = onOpenParent, myWords = viewModel.selectedCategoryId == CATEGORY_MINE)
         } else {
             val gridState = rememberLazyGridState()
             val edge = if (tiny) 6.dp else if (compact) 8.dp else 16.dp
@@ -1087,7 +1088,7 @@ private fun WordCard(
 }
 
 @Composable
-private fun EmptyMyWords(onOpenParent: () -> Unit) {
+private fun EmptyMyWords(onOpenParent: () -> Unit, myWords: Boolean) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -1096,17 +1097,21 @@ private fun EmptyMyWords(onOpenParent: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text = "⭐", fontSize = 48.sp)
+            Text(text = if (myWords) "⭐" else "🙈", fontSize = 48.sp)
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "Your own words live here",
+                text = if (myWords) "Your own words live here" else "No words on this board",
                 style = MaterialTheme.typography.headlineSmall,
                 color = Ink,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Open Grown-ups to add a photo, a family name, or a favourite thing.",
+                text = if (myWords) {
+                    "Open Grown-ups to add a photo, a family name, or a favourite thing."
+                } else {
+                    "Open Grown-ups to turn words back on."
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = InkSoft,
                 textAlign = TextAlign.Center
