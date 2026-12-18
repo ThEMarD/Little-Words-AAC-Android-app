@@ -816,6 +816,25 @@ private fun VoiceTab(viewModel: MainViewModel, onOpenVoicePicker: () -> Unit, na
                     color = InkSoft
                 )
                 Text(
+                    text = "You can show the first welcome screen again at any time.",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (narrow) 12.sp else 15.sp,
+                    color = InkSoft
+                )
+                TextButton(
+                    onClick = { viewModel.showWelcomeAgain() },
+                    contentPadding = PaddingValues(0.dp)
+                ) {
+                    Text(
+                        text = "Show the welcome screen again",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = if (narrow) 12.sp else 15.sp,
+                        color = Sage
+                    )
+                }
+                Text(
                     text = "Copyright (C) 2026 Marc Bourgoin\nFree software under the GNU General Public License, version 3. You can run, study, share, and modify it. This program comes with no warranty.",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
@@ -847,18 +866,6 @@ private fun VoiceTab(viewModel: MainViewModel, onOpenVoicePicker: () -> Unit, na
                 ) {
                     Text(
                         text = "paypal.me/ThEMarD85",
-                        fontFamily = Nunito,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = if (narrow) 12.sp else 15.sp,
-                        color = Sage
-                    )
-                }
-                TextButton(
-                    onClick = { viewModel.showWelcomeAgain() },
-                    contentPadding = PaddingValues(0.dp)
-                ) {
-                    Text(
-                        text = "Show the welcome screen again",
                         fontFamily = Nunito,
                         fontWeight = FontWeight.Bold,
                         fontSize = if (narrow) 12.sp else 15.sp,
