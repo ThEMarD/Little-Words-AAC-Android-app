@@ -758,6 +758,18 @@ private fun VoiceTab(viewModel: MainViewModel, onOpenVoicePicker: () -> Unit, na
                         }
                     }
                 }
+                TextButton(
+                    onClick = viewModel::resetVoiceSettings,
+                    contentPadding = PaddingValues(0.dp)
+                ) {
+                    Text(
+                        text = "Reset voice settings to default",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = if (narrow) 12.sp else 14.sp,
+                        color = Sage
+                    )
+                }
             }
         }
         item {

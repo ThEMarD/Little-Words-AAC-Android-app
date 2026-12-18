@@ -64,6 +64,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun persistSettings(updated: AppSettings) {
         settings = updated
         repository.saveSettings(updated)
+        applySpeechSettings()
     }
 
     fun finishWelcome() {
@@ -138,22 +139,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setSpeechRate(value: Float) {
         persistSettings(settings.copy(speechRate = value))
-        applySpeechSettings()
     }
 
     fun setSpeechPitch(value: Float) {
         persistSettings(settings.copy(speechPitch = value))
-        applySpeechSettings()
     }
 
     fun setVoice(name: String?) {
         persistSettings(settings.copy(voiceName = name))
-        applySpeechSettings()
     }
 
     fun setAutoSpeakEachWord(enabled: Boolean) {
         persistSettings(settings.copy(autoSpeakEachWord = enabled))
-        applySpeechSettings()
     }
 
     fun setBigButtons(enabled: Boolean) {
@@ -162,6 +159,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setFullBoardView(enabled: Boolean) {
         persistSettings(settings.copy(fullBoardView = enabled))
+    }
+
+    fun resetVoiceSettings() {
+        val defaults = AppSettings()
+        persistSettings(
+            settings.copy(
+                speechRate = defaults.speechRate,
+                speechPitch = defaults.speechPitch,
+                voiceName = defaults.voiceName
+            )
+        )
     }
 
     fun speakTest() {
