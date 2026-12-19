@@ -318,7 +318,7 @@ class AppRepository(context: Context) {
         categories: List<BoardCategory>,
         wordCategories: Map<String, String>
     ): BackupStats {
-        val fileName = "little-words-backup-${SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.US).format(Date())}.zip"
+        val fileName = "learning-words-backup-${SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.US).format(Date())}.zip"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val resolver = appContext.contentResolver
             val values = ContentValues().apply {
@@ -486,13 +486,13 @@ class AppRepository(context: Context) {
                 entry = zip.nextEntry
             }
         }
-        return (json ?: error("Not a Little Words backup")) to photos
+        return (json ?: error("Not a Learning Words backup")) to photos
     }
 
     private fun parseBackup(jsonBytes: ByteArray, photoNames: Set<String>): ImportedBackup {
         val root = runCatching { JSONObject(String(jsonBytes, Charsets.UTF_8)) }
-            .getOrElse { error("Not a Little Words backup") }
-        if (root.optString("app") != BACKUP_APP_NAME) error("Not a Little Words backup")
+            .getOrElse { error("Not a Learning Words backup") }
+        if (root.optString("app") != BACKUP_APP_NAME) error("Not a Learning Words backup")
 
         val settings = settingsFromJson(root.optJSONObject("settings"))
         val categories = parseCategories(root.optJSONArray("categories"))
@@ -593,7 +593,7 @@ class AppRepository(context: Context) {
             name.none { it == '/' || it == '\\' }
 
     private companion object {
-        const val BACKUP_APP_NAME = "Little Words"
+        const val BACKUP_APP_NAME = "Learning Words"
         const val JSON_ENTRY = "backup.json"
         const val PHOTO_DIR_ENTRY = "photos/"
         const val MAX_JSON_BYTES = 1_000_000

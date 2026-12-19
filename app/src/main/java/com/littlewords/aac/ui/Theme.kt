@@ -71,7 +71,7 @@ val Nunito = FontFamily(
     Font(R.font.nunito_black, FontWeight.Black)
 )
 
-private val LittleWordsTypography = Typography(
+private val LearningWordsTypography = Typography(
     displayLarge = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Black, fontSize = 44.sp, lineHeight = 50.sp),
     displayMedium = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Black, fontSize = 36.sp, lineHeight = 42.sp),
     displaySmall = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 30.sp, lineHeight = 36.sp),
@@ -117,10 +117,10 @@ private val LightColors = lightColorScheme(
 )
 
 @Composable
-fun LittleWordsTheme(content: @Composable () -> Unit) {
+fun LearningWordsTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = LightColors,
-        typography = LittleWordsTypography,
+        typography = LearningWordsTypography,
         content = content
     )
 }

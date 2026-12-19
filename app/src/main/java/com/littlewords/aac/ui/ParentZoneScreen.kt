@@ -1471,7 +1471,7 @@ private fun VoiceTab(
         item {
             SettingsCard(title = "Privacy", emoji = "🔒", narrow = narrow) {
                 Text(
-                    text = "Everything stays on this phone. Little Words has no accounts, no ads, and no internet access.",
+                    text = "Everything stays on this phone. Learning Words has no accounts, no ads, and no internet access.",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = if (narrow) 12.sp else 15.sp,
@@ -1483,7 +1483,7 @@ private fun VoiceTab(
             SettingsCard(title = "About", emoji = "💬", narrow = narrow) {
                 val uriHandler = LocalUriHandler.current
                 Text(
-                    text = "Little Words 1.0\n160 picture words and 22 quick phrases are built in.",
+                    text = "Learning Words 1.0\n160 picture words and 22 quick phrases are built in.",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = if (narrow) 12.sp else 15.sp,
@@ -1633,7 +1633,7 @@ private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
                 result.onSuccess { pendingRestore = PendingRestore(uri, it) }
                     .onFailure {
                         isError = true
-                        message = "Could not read this file. Choose a Little Words backup file."
+                        message = "Could not read this file. Choose a Learning Words backup file."
                     }
             }
         }
@@ -1706,7 +1706,7 @@ private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
         }
         val saveButton: @Composable (Modifier) -> Unit = { modifier ->
             OutlinedButton(
-                onClick = { exportLauncher.launch("little-words-backup.zip") },
+                onClick = { exportLauncher.launch("learning-words-backup.zip") },
                 enabled = !busy,
                 shape = buttonShape,
                 border = BorderStroke(1.5.dp, Line),
@@ -1789,7 +1789,7 @@ private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
                         busy = true
                         message = ""
                         viewModel.importBackup(request.uri) { result ->
-                            showResult(result, { "Backup restored: ${it.wordCount} words and ${it.photoCount} photos." }, "Could not read this file. Choose a Little Words backup file.")
+                            showResult(result, { "Backup restored: ${it.wordCount} words and ${it.photoCount} photos." }, "Could not read this file. Choose a Learning Words backup file.")
                         }
                     },
                     shape = RoundedCornerShape(14.dp),

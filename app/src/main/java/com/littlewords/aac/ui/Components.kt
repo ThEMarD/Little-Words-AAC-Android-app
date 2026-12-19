@@ -1,22 +1,23 @@
 package com.littlewords.aac.ui
 
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -58,21 +59,84 @@ internal fun emojiLabel(emoji: String): String = EmojiLabels[emoji] ?: "Picture"
 
 @Composable
 fun BrandMark(size: Dp = 40.dp) {
-    val dot = size * 0.15f
-    Box(
+    Canvas(
         modifier = Modifier
             .size(size)
             .clip(RoundedCornerShape(size * 0.28f))
-            .background(Sage),
-        contentAlignment = Alignment.Center
+            .background(Sage)
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(size * 0.07f),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(Modifier.size(dot).clip(CircleShape).background(Ivory))
-            Box(Modifier.size(dot).clip(CircleShape).background(Honey))
-            Box(Modifier.size(dot).clip(CircleShape).background(Ivory))
+        val u = this.size.width / 108f
+        scale(0.9f) {
+            // Book cover
+            drawPath(
+                Path().apply {
+                    moveTo(27 * u, 57 * u)
+                    cubicTo(36 * u, 53 * u, 45 * u, 53 * u, 54 * u, 58 * u)
+                    cubicTo(63 * u, 53 * u, 72 * u, 53 * u, 81 * u, 57 * u)
+                    lineTo(81 * u, 78 * u)
+                    cubicTo(72 * u, 74 * u, 63 * u, 74 * u, 54 * u, 79 * u)
+                    cubicTo(45 * u, 74 * u, 36 * u, 74 * u, 27 * u, 78 * u)
+                    close()
+                },
+                color = Terracotta
+            )
+            // Left page
+            drawPath(
+                Path().apply {
+                    moveTo(30 * u, 55 * u)
+                    cubicTo(37 * u, 52 * u, 45 * u, 52 * u, 51 * u, 56 * u)
+                    lineTo(51 * u, 76 * u)
+                    cubicTo(45 * u, 73 * u, 37 * u, 73 * u, 30 * u, 75.5f * u)
+                    close()
+                },
+                color = Ivory
+            )
+            // Right page
+            drawPath(
+                Path().apply {
+                    moveTo(78 * u, 55 * u)
+                    cubicTo(71 * u, 52 * u, 63 * u, 52 * u, 57 * u, 56 * u)
+                    lineTo(57 * u, 76 * u)
+                    cubicTo(63 * u, 73 * u, 71 * u, 73 * u, 78 * u, 75.5f * u)
+                    close()
+                },
+                color = Ivory
+            )
+            // Word lines
+            val lineStyle = Stroke(width = 2.2f * u, cap = StrokeCap.Round)
+            listOf(
+                floatArrayOf(34f, 61f, 38f, 60f, 42f, 60f, 47f, 61.5f),
+                floatArrayOf(34f, 67f, 38f, 66f, 42f, 66f, 47f, 67.5f),
+                floatArrayOf(74f, 61f, 70f, 60f, 66f, 60f, 61f, 61.5f),
+                floatArrayOf(74f, 67f, 70f, 66f, 66f, 66f, 61f, 67.5f)
+            ).forEach { p ->
+                drawPath(
+                    Path().apply {
+                        moveTo(p[0] * u, p[1] * u)
+                        cubicTo(p[2] * u, p[3] * u, p[4] * u, p[5] * u, p[6] * u, p[7] * u)
+                    },
+                    color = Sage,
+                    style = lineStyle
+                )
+            }
+            // Sound arcs
+            val arcStyle = Stroke(width = 5f * u, cap = StrokeCap.Round)
+            drawPath(
+                Path().apply {
+                    moveTo(45 * u, 46 * u)
+                    cubicTo(49 * u, 41 * u, 59 * u, 41 * u, 63 * u, 46 * u)
+                },
+                color = Honey,
+                style = arcStyle
+            )
+            drawPath(
+                Path().apply {
+                    moveTo(38 * u, 40 * u)
+                    cubicTo(45 * u, 31 * u, 63 * u, 31 * u, 70 * u, 40 * u)
+                },
+                color = Ivory,
+                style = arcStyle
+            )
         }
     }
 }

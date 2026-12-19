@@ -1,6 +1,6 @@
-# Little Words
+# Learning Words
 
-Little Words is a calm, picture-based AAC (augmentative and alternative communication) app for Android. Children and other people who need help to communicate can tap picture cards to build a sentence and hear it spoken out loud.
+Learning Words is a calm, picture-based AAC (augmentative and alternative communication) app for Android. Children and other people who need help to communicate can tap picture cards to build a sentence and hear it spoken out loud.
 
 The app works fully on the device. It has no accounts, no ads, and no internet access.
 
@@ -154,14 +154,14 @@ LICENSE                    GNU General Public License v3.0
 
 ## Fonts
 
-Little Words uses the Nunito font family. Nunito is licensed under the SIL Open
+Learning Words uses the Nunito font family. Nunito is licensed under the SIL Open
 Font License 1.1. See `licenses/Nunito-OFL.txt` for the full text.
 
 ## License
 
 Copyright (C) 2026 Marc Bourgoin
 
-Little Words is free software, released under the GNU General Public License,
+Learning Words is free software, released under the GNU General Public License,
 version 3. You can run, study, share, and modify it.
 
 This program comes with no warranty. See `LICENSE` for the full license text.

@@ -46,7 +46,7 @@ fun WelcomeScreen(onStart: () -> Unit) {
         BrandMark(size = 68.dp)
         Spacer(Modifier.height(16.dp))
         Text(
-            text = "Little Words",
+            text = "Learning Words",
             style = MaterialTheme.typography.displayMedium,
             color = Sage,
             textAlign = TextAlign.Center

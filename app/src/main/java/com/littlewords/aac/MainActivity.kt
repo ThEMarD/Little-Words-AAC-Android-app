@@ -8,7 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.ViewModelProvider
 import com.littlewords.aac.ui.AacApp
-import com.littlewords.aac.ui.LittleWordsTheme
+import com.littlewords.aac.ui.LearningWordsTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -22,7 +22,7 @@ class MainActivity : ComponentActivity() {
         )
         viewModel = ViewModelProvider(this)[MainViewModel::class.java]
         setContent {
-            LittleWordsTheme {
+            LearningWordsTheme {
                 AacApp(viewModel)
             }
         }

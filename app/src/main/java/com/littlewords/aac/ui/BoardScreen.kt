@@ -433,7 +433,7 @@ private fun SentenceSidePanel(
                     } else {
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "Little Words",
+                            text = "Learning Words",
                             fontFamily = Nunito,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 17.sp,
@@ -982,7 +982,7 @@ private fun BoardTopBar(
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Little Words",
+                    text = "Learning Words",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 20.sp,

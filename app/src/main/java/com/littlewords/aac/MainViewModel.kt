@@ -354,7 +354,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun speakTest() {
-        speech.speak("Hello! This is the voice of Little Words.")
+        speech.speak("Hello! This is the voice of Learning Words.")
     }
 
     fun saveCustomWord(input: CustomWordInput) {
