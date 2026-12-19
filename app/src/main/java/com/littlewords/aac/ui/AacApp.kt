@@ -28,6 +28,10 @@ import com.littlewords.aac.Screen
 internal val LocalPaneSize = staticCompositionLocalOf { DpSize(0.dp, 0.dp) }
 internal val NarrowPaneWidth = 280.dp
 
+// Panes below this width use compact layouts (Grown-ups tabs, rows, and
+// board top bar) so labels do not wrap in medium split-screen panes.
+internal val CompactPaneWidth = 380.dp
+
 // In split-screen at its minimum size, the system can give the app a window
 // larger than the visible pane and crop it. Track each axis of the visible
 // part, and remember a cropped size when a focused window moves back on screen.

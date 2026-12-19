@@ -116,7 +116,9 @@ fun GateDialog(onCancel: () -> Unit, onUnlock: () -> Unit) {
     val b = remember { (2..8).random() }
     var answer by remember { mutableStateOf("") }
     var showError by remember { mutableStateOf(false) }
-    val narrow = LocalPaneSize.current.width < NarrowPaneWidth
+    // The gate keeps the normal dialog on phones and only shrinks in the
+    // narrowest split-screen pane.
+    val compact = LocalPaneSize.current.width < NarrowPaneWidth
     val view = LocalView.current
     val errorText = "That is not right. Try again."
     val submit = {
@@ -140,11 +142,11 @@ fun GateDialog(onCancel: () -> Unit, onUnlock: () -> Unit) {
                 .fillMaxSize()
                 .imePadding()
                 .statusBarsPadding()
-                .padding(if (narrow) 2.dp else 24.dp),
+                .padding(if (compact) 8.dp else 24.dp),
             contentAlignment = Alignment.Center
         ) {
             Surface(
-                shape = RoundedCornerShape(if (narrow) 18.dp else 28.dp),
+                shape = RoundedCornerShape(if (compact) 18.dp else 28.dp),
                 color = Ivory,
                 shadowElevation = 8.dp,
                 modifier = Modifier
@@ -155,14 +157,14 @@ fun GateDialog(onCancel: () -> Unit, onUnlock: () -> Unit) {
                 Column(
                     modifier = Modifier
                         .verticalScroll(rememberScrollState())
-                        .padding(if (narrow) 8.dp else 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (narrow) 8.dp else 12.dp)
+                        .padding(if (compact) 12.dp else 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)
                 ) {
                     Text(
                         text = "Grown-ups only",
                         fontFamily = Nunito,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = if (narrow) 14.sp else 22.sp,
+                        fontSize = if (compact) 14.sp else 22.sp,
                         color = Ink,
                         modifier = Modifier.semantics { heading() }
                     )
@@ -170,14 +172,14 @@ fun GateDialog(onCancel: () -> Unit, onUnlock: () -> Unit) {
                         text = "To open the parent settings, answer this question.",
                         fontFamily = Nunito,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = if (narrow) 12.sp else 15.sp,
+                        fontSize = if (compact) 12.sp else 15.sp,
                         color = InkSoft
                     )
                     Text(
                         text = "What is $a + $b?",
                         fontFamily = Nunito,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = if (narrow) 20.sp else 26.sp,
+                        fontSize = if (compact) 20.sp else 26.sp,
                         color = Ink
                     )
                     OutlinedTextField(
@@ -188,8 +190,8 @@ fun GateDialog(onCancel: () -> Unit, onUnlock: () -> Unit) {
                         },
                         singleLine = true,
                         isError = showError,
-                        placeholder = { Text(if (narrow) "Answer" else "Your answer") },
-                        textStyle = TextStyle(fontSize = if (narrow) 13.sp else 16.sp),
+                        placeholder = { Text(if (compact) "Answer" else "Your answer") },
+                        textStyle = TextStyle(fontSize = if (compact) 13.sp else 16.sp),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth(),
@@ -205,11 +207,11 @@ fun GateDialog(onCancel: () -> Unit, onUnlock: () -> Unit) {
                             text = errorText,
                             fontFamily = Nunito,
                             fontWeight = FontWeight.Bold,
-                            fontSize = if (narrow) 12.sp else 14.sp,
+                            fontSize = if (compact) 12.sp else 14.sp,
                             color = Terracotta
                         )
                     }
-                    if (narrow) {
+                    if (compact) {
                         Button(
                             onClick = submit,
                             shape = RoundedCornerShape(12.dp),
@@ -251,10 +253,6 @@ fun GateDialog(onCancel: () -> Unit, onUnlock: () -> Unit) {
     }
 }
 
-// Stack the Grown-ups tabs and category rows below this width so labels do not
-// wrap in medium split-screen panes.
-private val CompactParentWidth = 380.dp
-
 @Composable
 fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -263,25 +261,24 @@ fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
     var wordToDelete by remember { mutableStateOf<AacSymbol?>(null) }
     var showVoicePicker by remember { mutableStateOf(false) }
     var showBoardWords by remember { mutableStateOf(false) }
-    val narrow = LocalPaneSize.current.width < NarrowPaneWidth
-    val compactTabs = LocalPaneSize.current.width < CompactParentWidth
+    val compact = LocalPaneSize.current.width < CompactPaneWidth
 
     Scaffold(
         containerColor = Oat,
-        topBar = { ParentTopBar(onClose = onClose, narrow = narrow) }
+        topBar = { ParentTopBar(onClose = onClose, compact = compact) }
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
-                .padding(horizontal = if (narrow) 4.dp else 16.dp)
+                .padding(horizontal = if (compact) 8.dp else 16.dp)
         ) {
             ParentTabs(
                 selectedTab = tab,
                 onSelect = { tab = it },
-                narrow = compactTabs
+                compact = compact
             )
-            Spacer(Modifier.height(if (narrow) 6.dp else 10.dp))
+            Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -292,7 +289,7 @@ fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
                         viewModel = viewModel,
                         onOpenVoicePicker = { showVoicePicker = true },
                         onOpenBoardWords = { showBoardWords = true },
-                        narrow = narrow
+                        compact = compact
                     )
                     1 -> MyWordsTab(
                         words = viewModel.customWords,
@@ -306,7 +303,7 @@ fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
                             editorOpen = true
                         },
                         onDelete = { word -> wordToDelete = word },
-                        narrow = narrow
+                        compact = compact
                     )
                     else -> CategoriesTab(viewModel = viewModel)
                 }
@@ -390,7 +387,7 @@ fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
 }
 
 @Composable
-private fun ParentTopBar(onClose: () -> Unit, narrow: Boolean) {
+private fun ParentTopBar(onClose: () -> Unit, compact: Boolean) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -401,36 +398,33 @@ private fun ParentTopBar(onClose: () -> Unit, narrow: Boolean) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    start = if (narrow) 0.dp else 8.dp,
-                    end = if (narrow) 2.dp else 16.dp,
-                    top = if (narrow) 2.dp else 8.dp,
-                    bottom = if (narrow) 2.dp else 8.dp
+                    start = if (compact) 0.dp else 8.dp,
+                    end = if (compact) 8.dp else 16.dp,
+                    top = if (compact) 2.dp else 8.dp,
+                    bottom = if (compact) 2.dp else 8.dp
                 ),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(
-                onClick = onClose,
-                modifier = if (narrow) Modifier.size(34.dp) else Modifier
-            ) {
+            IconButton(onClick = onClose) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Back to the board",
                     tint = Ink,
-                    modifier = if (narrow) Modifier.size(20.dp) else Modifier
+                    modifier = if (compact) Modifier.size(22.dp) else Modifier
                 )
             }
-            if (!narrow) Spacer(Modifier.width(4.dp))
+            if (!compact) Spacer(Modifier.width(4.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Grown-ups",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = if (narrow) 14.sp else 20.sp,
+                    fontSize = if (compact) 16.sp else 20.sp,
                     color = Ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (!narrow) {
+                if (!compact) {
                     Text(
                         text = "Set up words, voice, and board",
                         fontFamily = Nunito,
@@ -445,8 +439,8 @@ private fun ParentTopBar(onClose: () -> Unit, narrow: Boolean) {
 }
 
 @Composable
-private fun ParentTabs(selectedTab: Int, onSelect: (Int) -> Unit, narrow: Boolean) {
-    if (narrow) {
+private fun ParentTabs(selectedTab: Int, onSelect: (Int) -> Unit, compact: Boolean) {
+    if (compact) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -460,21 +454,21 @@ private fun ParentTabs(selectedTab: Int, onSelect: (Int) -> Unit, narrow: Boolea
                 selected = selectedTab == 0,
                 onClick = { onSelect(0) },
                 modifier = Modifier.fillMaxWidth(),
-                narrow = true
+                compact = true
             )
             TabButton(
                 label = "My words",
                 selected = selectedTab == 1,
                 onClick = { onSelect(1) },
                 modifier = Modifier.fillMaxWidth(),
-                narrow = true
+                compact = true
             )
             TabButton(
                 label = "My Categories",
                 selected = selectedTab == 2,
                 onClick = { onSelect(2) },
                 modifier = Modifier.fillMaxWidth(),
-                narrow = true
+                compact = true
             )
         }
     } else {
@@ -513,7 +507,7 @@ private fun TabButton(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    narrow: Boolean = false
+    compact: Boolean = false
 ) {
     Surface(
         modifier = modifier.selectable(
@@ -526,14 +520,14 @@ private fun TabButton(
         shadowElevation = if (selected) 1.dp else 0.dp
     ) {
         Box(
-            modifier = Modifier.padding(vertical = if (narrow) 6.dp else 10.dp),
+            modifier = Modifier.padding(vertical = if (compact) 6.dp else 10.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = label,
                 fontFamily = Nunito,
                 fontWeight = FontWeight.Bold,
-                fontSize = if (narrow) 13.sp else 15.sp,
+                fontSize = if (compact) 13.sp else 15.sp,
                 color = if (selected) Sage else InkSoft
             )
         }
@@ -547,15 +541,15 @@ private fun MyWordsTab(
     onAdd: () -> Unit,
     onEdit: (AacSymbol) -> Unit,
     onDelete: (AacSymbol) -> Unit,
-    narrow: Boolean
+    compact: Boolean
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(if (narrow) 8.dp else 10.dp)
+        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)
     ) {
         item {
-            if (narrow) {
+            if (compact) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "Your own words",
@@ -744,7 +738,7 @@ private fun CategoriesTab(viewModel: MainViewModel) {
     var wordsCategoryId by remember { mutableStateOf<String?>(null) }
     var deleteCategory by remember { mutableStateOf<BoardCategory?>(null) }
     val categories = viewModel.customCategories
-    val compact = LocalPaneSize.current.width < CompactParentWidth
+    val compact = LocalPaneSize.current.width < CompactPaneWidth
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -1410,7 +1404,7 @@ private fun VoiceTab(
     viewModel: MainViewModel,
     onOpenVoicePicker: () -> Unit,
     onOpenBoardWords: () -> Unit,
-    narrow: Boolean
+    compact: Boolean
 ) {
     val settings = viewModel.settings
     val speech = viewModel.speech
@@ -1419,10 +1413,10 @@ private fun VoiceTab(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(if (narrow) 8.dp else 12.dp)
+        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)
     ) {
         item {
-            SettingsCard(title = "How the voice sounds", emoji = "🔊", narrow = narrow) {
+            SettingsCard(title = "How the voice sounds", emoji = "🔊", compact = compact) {
                 if (speech.unavailable) {
                     Text(
                         text = "The voice is not ready on this device. Check that a text-to-speech engine is installed and enabled in the device settings.",
@@ -1460,7 +1454,7 @@ private fun VoiceTab(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (narrow) {
+                if (compact) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         OutlinedButton(
                             onClick = onOpenVoicePicker,
@@ -1509,20 +1503,20 @@ private fun VoiceTab(
                         text = "Reset voice settings to default",
                         fontFamily = Nunito,
                         fontWeight = FontWeight.Bold,
-                        fontSize = if (narrow) 12.sp else 14.sp,
+                        fontSize = if (compact) 12.sp else 14.sp,
                         color = Sage
                     )
                 }
             }
         }
         item {
-            SettingsCard(title = "On the board", emoji = "🧩", narrow = narrow) {
+            SettingsCard(title = "On the board", emoji = "🧩", compact = compact) {
                 SwitchRow(
                     title = "Speak each word as it is tapped",
                     subtitle = "Helpful for early learners. Turn off to let your child build a whole sentence first.",
                     checked = settings.autoSpeakEachWord,
                     onChange = viewModel::setAutoSpeakEachWord,
-                    narrow = narrow
+                    compact = compact
                 )
                 HorizontalDivider(color = Line)
                 SwitchRow(
@@ -1530,73 +1524,73 @@ private fun VoiceTab(
                     subtitle = "Shows fewer, larger picture cards on each row.",
                     checked = settings.bigButtons,
                     onChange = viewModel::setBigButtons,
-                    narrow = narrow
+                    compact = compact
                 )
             }
         }
         item {
-            SettingsCard(title = "Board words", emoji = "🗂️", narrow = narrow) {
+            SettingsCard(title = "Board words", emoji = "🗂️", compact = compact) {
                 val shownBuiltIn = shownBuiltInCount(settings)
                 Text(
                     text = "Hide words or whole categories your child does not need. Hidden words do not show on the board or in Full board view.",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = if (narrow) 12.sp else 15.sp,
+                    fontSize = if (compact) 12.sp else 15.sp,
                     color = InkSoft
                 )
                 Text(
                     text = "$shownBuiltIn of ${BoardContent.all.size} built-in words and phrases show on the board.",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = if (narrow) 12.sp else 13.sp,
+                    fontSize = if (compact) 12.sp else 13.sp,
                     color = InkSoft
                 )
                 OutlinedButton(
                     onClick = onOpenBoardWords,
-                    shape = RoundedCornerShape(if (narrow) 12.dp else 16.dp),
+                    shape = RoundedCornerShape(if (compact) 12.dp else 16.dp),
                     border = BorderStroke(1.5.dp, Line),
-                    contentPadding = if (narrow) smallButtonPadding else PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    modifier = if (narrow) Modifier.fillMaxWidth() else Modifier
+                    contentPadding = if (compact) smallButtonPadding else PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = if (compact) Modifier.fillMaxWidth() else Modifier
                 ) {
                     Text(
                         text = "Choose board words",
                         fontFamily = Nunito,
                         fontWeight = FontWeight.Bold,
-                        fontSize = if (narrow) 12.sp else 14.sp,
+                        fontSize = if (compact) 12.sp else 14.sp,
                         color = Ink
                     )
                 }
             }
         }
         item {
-            BackupCard(viewModel = viewModel, narrow = narrow)
+            BackupCard(viewModel = viewModel, compact = compact)
         }
         item {
-            SettingsCard(title = "Privacy", emoji = "🔒", narrow = narrow) {
+            SettingsCard(title = "Privacy", emoji = "🔒", compact = compact) {
                 Text(
                     text = "Everything stays on this device. Learning Words has no accounts, no ads, and no internet access.",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = if (narrow) 12.sp else 15.sp,
+                    fontSize = if (compact) 12.sp else 15.sp,
                     color = InkSoft
                 )
             }
         }
         item {
-            SettingsCard(title = "About", emoji = "💬", narrow = narrow) {
+            SettingsCard(title = "About", emoji = "💬", compact = compact) {
                 val uriHandler = LocalUriHandler.current
                 Text(
                     text = "Learning Words 1.0\n160 picture words and 22 quick phrases are built in.",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = if (narrow) 12.sp else 15.sp,
+                    fontSize = if (compact) 12.sp else 15.sp,
                     color = InkSoft
                 )
                 Text(
                     text = "You can show the first welcome screen again at any time.",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = if (narrow) 12.sp else 15.sp,
+                    fontSize = if (compact) 12.sp else 15.sp,
                     color = InkSoft
                 )
                 TextButton(
@@ -1607,7 +1601,7 @@ private fun VoiceTab(
                         text = "Show the welcome screen again",
                         fontFamily = Nunito,
                         fontWeight = FontWeight.Bold,
-                        fontSize = if (narrow) 12.sp else 15.sp,
+                        fontSize = if (compact) 12.sp else 15.sp,
                         color = Sage
                     )
                 }
@@ -1615,7 +1609,7 @@ private fun VoiceTab(
                     text = "Copyright (C) 2026 Marc Bourgoin\nFree software under the GNU General Public License, version 3. You can run, study, share, and modify it. This program comes with no warranty.",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = if (narrow) 12.sp else 15.sp,
+                    fontSize = if (compact) 12.sp else 15.sp,
                     color = InkSoft
                 )
                 TextButton(
@@ -1626,7 +1620,7 @@ private fun VoiceTab(
                         text = "Read the full license (GPL v3)",
                         fontFamily = Nunito,
                         fontWeight = FontWeight.Bold,
-                        fontSize = if (narrow) 12.sp else 15.sp,
+                        fontSize = if (compact) 12.sp else 15.sp,
                         color = Sage
                     )
                 }
@@ -1634,7 +1628,7 @@ private fun VoiceTab(
                     text = "I made this app for parents with a child that has autistic spectrum disorder like I have, but educators and speech therapists are more than welcome to also use it if it helps! I have no plans to earn money from the app. If you want to say thank you with a donation, here is my PayPal:",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = if (narrow) 12.sp else 15.sp,
+                    fontSize = if (compact) 12.sp else 15.sp,
                     color = InkSoft
                 )
                 TextButton(
@@ -1645,7 +1639,7 @@ private fun VoiceTab(
                         text = "paypal.me/ThEMarD85",
                         fontFamily = Nunito,
                         fontWeight = FontWeight.Bold,
-                        fontSize = if (narrow) 12.sp else 15.sp,
+                        fontSize = if (compact) 12.sp else 15.sp,
                         color = Sage
                     )
                 }
@@ -1665,7 +1659,7 @@ private fun VoiceTab(
                     },
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = if (narrow) 12.sp else 15.sp,
+                    fontSize = if (compact) 12.sp else 15.sp,
                     color = InkSoft
                 )
             }
@@ -1680,15 +1674,15 @@ private data class PendingRestore(val uri: Uri, val preview: BackupPreview)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
+private fun BackupCard(viewModel: MainViewModel, compact: Boolean) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<PendingRestore?>(null) }
     val context = LocalContext.current
-    val smallPadding = PaddingValues(horizontal = if (narrow) 8.dp else 14.dp, vertical = if (narrow) 6.dp else 8.dp)
-    val textSize = if (narrow) 12.sp else 14.sp
-    val buttonShape = RoundedCornerShape(if (narrow) 12.dp else 16.dp)
+    val smallPadding = PaddingValues(horizontal = if (compact) 8.dp else 14.dp, vertical = if (compact) 6.dp else 8.dp)
+    val textSize = if (compact) 12.sp else 14.sp
+    val buttonShape = RoundedCornerShape(if (compact) 12.dp else 16.dp)
 
     fun showResult(result: Result<BackupStats>, success: (BackupStats) -> String, failure: String) {
         busy = false
@@ -1750,17 +1744,17 @@ private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
         else -> null
     }?.let { "$it Save a backup so you do not lose your words and settings if you uninstall the app." }
 
-    SettingsCard(title = "Backup", emoji = "💾", narrow = narrow) {
+    SettingsCard(title = "Backup", emoji = "💾", compact = compact) {
         Text(
             text = "Save your settings, categories, your own words, and their photos to a backup file. Restore the file on this tablet or a new one. Save to Downloads keeps a copy in the Downloads folder with one tap.",
             fontFamily = Nunito,
             fontWeight = FontWeight.SemiBold,
-            fontSize = if (narrow) 12.sp else 15.sp,
+            fontSize = if (compact) 12.sp else 15.sp,
             color = InkSoft
         )
         if (reminder != null) {
             Surface(
-                shape = RoundedCornerShape(if (narrow) 10.dp else 12.dp),
+                shape = RoundedCornerShape(if (compact) 10.dp else 12.dp),
                 color = HoneySoft,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1771,8 +1765,8 @@ private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
                     fontSize = textSize,
                     color = HoneyInk,
                     modifier = Modifier.padding(
-                        horizontal = if (narrow) 8.dp else 12.dp,
-                        vertical = if (narrow) 6.dp else 8.dp
+                        horizontal = if (compact) 8.dp else 12.dp,
+                        vertical = if (compact) 6.dp else 8.dp
                     )
                 )
             }
@@ -1833,10 +1827,10 @@ private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
         }
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(if (narrow) 6.dp else 8.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            val buttonModifier = if (narrow) Modifier.fillMaxWidth() else Modifier
+            val buttonModifier = if (compact) Modifier.fillMaxWidth() else Modifier
             saveDownloadsButton(buttonModifier)
             saveButton(buttonModifier)
             restoreButton(buttonModifier)
@@ -1914,18 +1908,18 @@ private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
 private fun SettingsCard(
     title: String,
     emoji: String,
-    narrow: Boolean,
+    compact: Boolean,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(if (narrow) 14.dp else 24.dp),
+        shape = RoundedCornerShape(if (compact) 14.dp else 24.dp),
         color = Ivory,
         border = BorderStroke(1.dp, Line),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(if (narrow) 10.dp else 16.dp),
-            verticalArrangement = Arrangement.spacedBy(if (narrow) 8.dp else 10.dp)
+            modifier = Modifier.padding(if (compact) 10.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1936,14 +1930,14 @@ private fun SettingsCard(
             ) {
                 Text(
                     text = emoji,
-                    fontSize = if (narrow) 15.sp else 18.sp
+                    fontSize = if (compact) 15.sp else 18.sp
                 )
-                Spacer(Modifier.width(if (narrow) 4.dp else 8.dp))
+                Spacer(Modifier.width(if (compact) 4.dp else 8.dp))
                 Text(
                     text = title,
-                    fontFamily = if (narrow) Nunito else null,
-                    fontWeight = if (narrow) FontWeight.ExtraBold else null,
-                    fontSize = if (narrow) 14.sp else androidx.compose.material3.MaterialTheme.typography.titleMedium.fontSize,
+                    fontFamily = if (compact) Nunito else null,
+                    fontWeight = if (compact) FontWeight.ExtraBold else null,
+                    fontSize = if (compact) 14.sp else androidx.compose.material3.MaterialTheme.typography.titleMedium.fontSize,
                     color = Ink
                 )
             }
@@ -2022,9 +2016,9 @@ private fun SwitchRow(
     subtitle: String,
     checked: Boolean,
     onChange: (Boolean) -> Unit,
-    narrow: Boolean
+    compact: Boolean
 ) {
-    if (narrow) {
+    if (compact) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

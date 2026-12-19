@@ -101,6 +101,7 @@ fun BoardScreen(viewModel: MainViewModel, onOpenParent: () -> Unit) {
     // Very narrow panes (split-screen at its minimum width) use one column:
     // small header, sentence box, buttons, emoji chips and the card grid.
     val narrowPanel = widthDp < NarrowPaneWidth
+    val compactTopBar = widthDp < CompactPaneWidth
     // Narrow side panels shrink so the grid still gets at least two columns.
     val compactPanel = useSidePanel && widthDp < 700.dp
     // Tiny panes (split-screen at its minimum height) hide the brand row and
@@ -163,6 +164,7 @@ fun BoardScreen(viewModel: MainViewModel, onOpenParent: () -> Unit) {
                         onOpenParent = onOpenParent,
                         showFullBoardToggle = isTablet,
                         fullBoardView = fullBoardActive,
+                        compact = compactTopBar,
                         onToggleFullBoard = { viewModel.setFullBoardView(!viewModel.settings.fullBoardView) }
                     )
                 },
@@ -1003,6 +1005,7 @@ private fun BoardTopBar(
     onOpenParent: () -> Unit,
     showFullBoardToggle: Boolean,
     fullBoardView: Boolean,
+    compact: Boolean,
     onToggleFullBoard: () -> Unit
 ) {
     Column(
@@ -1014,26 +1017,35 @@ private fun BoardTopBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 8.dp),
+                .padding(
+                    start = if (compact) 8.dp else 16.dp,
+                    end = if (compact) 8.dp else 16.dp,
+                    top = if (compact) 6.dp else 10.dp,
+                    bottom = if (compact) 6.dp else 8.dp
+                ),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            BrandMark(size = 40.dp)
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Learning Words",
-                    fontFamily = Nunito,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 20.sp,
-                    color = Ink
-                )
-                Text(
-                    text = "Tap a picture to talk",
-                    fontFamily = Nunito,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
-                    color = InkSoft
-                )
+            BrandMark(size = if (compact) 32.dp else 40.dp)
+            if (compact) {
+                Spacer(Modifier.weight(1f))
+            } else {
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Learning Words",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 20.sp,
+                        color = Ink
+                    )
+                    Text(
+                        text = "Tap a picture to talk",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        color = InkSoft
+                    )
+                }
             }
             if (showFullBoardToggle) {
                 Surface(
@@ -1044,25 +1056,28 @@ private fun BoardTopBar(
                     modifier = Modifier.semantics { selected = fullBoardView }
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                        modifier = Modifier.padding(
+                            horizontal = if (compact) 10.dp else 12.dp,
+                            vertical = if (compact) 8.dp else 9.dp
+                        ),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)
                     ) {
                         Text(
                             text = "🗂️",
-                            fontSize = 14.sp,
+                            fontSize = if (compact) 13.sp else 14.sp,
                             modifier = Modifier.clearAndSetSemantics { }
                         )
                         Text(
                             text = "Full board view",
                             fontFamily = Nunito,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
+                            fontSize = if (compact) 13.sp else 14.sp,
                             color = if (fullBoardView) Ivory else Ink
                         )
                     }
                 }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(if (compact) 6.dp else 8.dp))
             }
             Surface(
                 onClick = onOpenParent,
@@ -1071,21 +1086,24 @@ private fun BoardTopBar(
                 border = BorderStroke(1.dp, Line)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                    modifier = Modifier.padding(
+                        horizontal = if (compact) 10.dp else 14.dp,
+                        vertical = if (compact) 8.dp else 9.dp
+                    ),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Lock,
                         contentDescription = null,
                         tint = InkSoft,
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(if (compact) 12.dp else 15.dp)
                     )
                     Text(
                         text = "Grown-ups",
                         fontFamily = Nunito,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
+                        fontSize = if (compact) 12.sp else 14.sp,
                         color = Ink
                     )
                 }

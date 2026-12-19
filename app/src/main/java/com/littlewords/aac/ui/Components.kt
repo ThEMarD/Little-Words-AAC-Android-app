@@ -66,7 +66,9 @@ fun BrandMark(size: Dp = 40.dp) {
             .background(Sage)
     ) {
         val u = this.size.width / 108f
-        scale(0.9f) {
+        // Match the launcher icon: the visible adaptive icon is the central
+        // 72 of 108 units, so scale the artwork by 108/72.
+        scale(1.35f) {
             // Book cover
             drawPath(
                 Path().apply {
