@@ -81,8 +81,13 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -1541,6 +1546,25 @@ private fun VoiceTab(
                         color = Sage
                     )
                 }
+                Text(
+                    text = buildAnnotatedString {
+                        append("If you have any feedback on this app, please feel free to email me at ")
+                        withLink(
+                            LinkAnnotation.Url(
+                                url = "mailto:marcbourgoin85@gmail.com",
+                                styles = TextLinkStyles(
+                                    style = SpanStyle(color = Sage, fontWeight = FontWeight.Bold)
+                                )
+                            )
+                        ) {
+                            append("marcbourgoin85@gmail.com")
+                        }
+                    },
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (narrow) 12.sp else 15.sp,
+                    color = InkSoft
+                )
             }
         }
     }
