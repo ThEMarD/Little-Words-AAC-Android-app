@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -41,6 +42,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -248,6 +251,10 @@ fun GateDialog(onCancel: () -> Unit, onUnlock: () -> Unit) {
     }
 }
 
+// Stack the Grown-ups tabs and category rows below this width so labels do not
+// wrap in medium split-screen panes.
+private val CompactParentWidth = 380.dp
+
 @Composable
 fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -257,6 +264,7 @@ fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
     var showVoicePicker by remember { mutableStateOf(false) }
     var showBoardWords by remember { mutableStateOf(false) }
     val narrow = LocalPaneSize.current.width < NarrowPaneWidth
+    val compactTabs = LocalPaneSize.current.width < CompactParentWidth
 
     Scaffold(
         containerColor = Oat,
@@ -271,7 +279,7 @@ fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
             ParentTabs(
                 selectedTab = tab,
                 onSelect = { tab = it },
-                narrow = narrow
+                narrow = compactTabs
             )
             Spacer(Modifier.height(if (narrow) 6.dp else 10.dp))
             Box(
@@ -280,7 +288,13 @@ fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
                     .weight(1f)
             ) {
                 when (tab) {
-                    0 -> MyWordsTab(
+                    0 -> VoiceTab(
+                        viewModel = viewModel,
+                        onOpenVoicePicker = { showVoicePicker = true },
+                        onOpenBoardWords = { showBoardWords = true },
+                        narrow = narrow
+                    )
+                    1 -> MyWordsTab(
                         words = viewModel.customWords,
                         categoryTitles = viewModel.customCategories.associate { it.id to it.title },
                         onAdd = {
@@ -294,13 +308,7 @@ fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
                         onDelete = { word -> wordToDelete = word },
                         narrow = narrow
                     )
-                    1 -> VoiceTab(
-                        viewModel = viewModel,
-                        onOpenVoicePicker = { showVoicePicker = true },
-                        onOpenBoardWords = { showBoardWords = true },
-                        narrow = narrow
-                    )
-                    else -> CategoriesTab(viewModel = viewModel, narrow = narrow)
+                    else -> CategoriesTab(viewModel = viewModel)
                 }
             }
         }
@@ -448,21 +456,21 @@ private fun ParentTabs(selectedTab: Int, onSelect: (Int) -> Unit, narrow: Boolea
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             TabButton(
-                label = "My words",
+                label = "Voice & board",
                 selected = selectedTab == 0,
                 onClick = { onSelect(0) },
                 modifier = Modifier.fillMaxWidth(),
                 narrow = true
             )
             TabButton(
-                label = "Voice & board",
+                label = "My words",
                 selected = selectedTab == 1,
                 onClick = { onSelect(1) },
                 modifier = Modifier.fillMaxWidth(),
                 narrow = true
             )
             TabButton(
-                label = "Categories",
+                label = "My Categories",
                 selected = selectedTab == 2,
                 onClick = { onSelect(2) },
                 modifier = Modifier.fillMaxWidth(),
@@ -478,19 +486,19 @@ private fun ParentTabs(selectedTab: Int, onSelect: (Int) -> Unit, narrow: Boolea
                 .padding(4.dp)
         ) {
             TabButton(
-                label = "My words",
+                label = "Voice & board",
                 selected = selectedTab == 0,
                 onClick = { onSelect(0) },
                 modifier = Modifier.weight(1f)
             )
             TabButton(
-                label = "Voice & board",
+                label = "My words",
                 selected = selectedTab == 1,
                 onClick = { onSelect(1) },
                 modifier = Modifier.weight(1f)
             )
             TabButton(
-                label = "Categories",
+                label = "My Categories",
                 selected = selectedTab == 2,
                 onClick = { onSelect(2) },
                 modifier = Modifier.weight(1f)
@@ -730,23 +738,24 @@ private fun CustomWordRow(
 }
 
 @Composable
-private fun CategoriesTab(viewModel: MainViewModel, narrow: Boolean) {
+private fun CategoriesTab(viewModel: MainViewModel) {
     var editorOpen by remember { mutableStateOf(false) }
     var editingCategory by remember { mutableStateOf<BoardCategory?>(null) }
     var wordsCategoryId by remember { mutableStateOf<String?>(null) }
     var deleteCategory by remember { mutableStateOf<BoardCategory?>(null) }
     val categories = viewModel.customCategories
+    val compact = LocalPaneSize.current.width < CompactParentWidth
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(if (narrow) 8.dp else 10.dp)
+        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)
     ) {
         item {
-            if (narrow) {
+            if (compact) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "Your categories",
+                        text = "Your own categories",
                         fontFamily = Nunito,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 16.sp,
@@ -769,13 +778,13 @@ private fun CategoriesTab(viewModel: MainViewModel, narrow: Boolean) {
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text(text = "Add category", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                        Text(text = "Add a category", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                     }
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "Your categories",
+                        text = "Your own categories",
                         style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
                         color = Ink,
                         modifier = Modifier
@@ -797,14 +806,14 @@ private fun CategoriesTab(viewModel: MainViewModel, narrow: Boolean) {
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text(text = "Add category", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                        Text(text = "Add a category", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                     }
                 }
             }
         }
         item {
             Text(
-                text = "Make a category for a place, a person, or a routine. Move words into it so they are easier to find.",
+                text = "Make a category for a place, a person, or a routine. Move words into it, then use the arrows to change its order on the board.",
                 fontFamily = Nunito,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
@@ -843,10 +852,15 @@ private fun CategoriesTab(viewModel: MainViewModel, narrow: Boolean) {
                 }
             }
         } else {
-            items(categories, key = { it.id }) { category ->
+            itemsIndexed(categories, key = { _, category -> category.id }) { index, category ->
                 CategoryRow(
                     category = category,
                     wordCount = viewModel.wordsInCategory(category.id).size,
+                    compact = compact,
+                    canMoveUp = index > 0,
+                    canMoveDown = index < categories.lastIndex,
+                    onMoveUp = { viewModel.moveCustomCategory(category.id, up = true) },
+                    onMoveDown = { viewModel.moveCustomCategory(category.id, up = false) },
                     onChooseWords = { wordsCategoryId = category.id },
                     onEdit = {
                         editingCategory = category
@@ -931,6 +945,11 @@ private fun CategoriesTab(viewModel: MainViewModel, narrow: Boolean) {
 private fun CategoryRow(
     category: BoardCategory,
     wordCount: Int,
+    compact: Boolean,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
     onChooseWords: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
@@ -942,58 +961,142 @@ private fun CategoryRow(
         border = BorderStroke(1.dp, Line),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(modifier = Modifier.padding(if (compact) 10.dp else 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(if (compact) 44.dp else 54.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(paletteFor(category.id).background),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = category.emoji,
+                        fontSize = if (compact) 24.sp else 28.sp,
+                        modifier = Modifier.clearAndSetSemantics { }
+                    )
+                }
+                Spacer(Modifier.width(if (compact) 10.dp else 12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = category.title,
+                        style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                        color = Ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "$wordCount ${if (wordCount == 1) "word" else "words"} · Tap to choose words",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = if (compact) 12.sp else 13.sp,
+                        color = InkSoft,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (!compact) {
+                    Column(verticalArrangement = Arrangement.Center) {
+                        CategoryMoveButton(up = true, enabled = canMoveUp, title = category.title, onClick = onMoveUp)
+                        CategoryMoveButton(up = false, enabled = canMoveDown, title = category.title, onClick = onMoveDown)
+                    }
+                }
+                IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        imageVector = Icons.Filled.Edit,
+                        contentDescription = "Edit ${category.title}",
+                        tint = Sage,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        imageVector = Icons.Filled.Delete,
+                        contentDescription = "Delete ${category.title}",
+                        tint = Terracotta,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+            if (compact) {
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CategoryMoveButton(
+                        up = true,
+                        enabled = canMoveUp,
+                        title = category.title,
+                        onClick = onMoveUp,
+                        expanded = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    CategoryMoveButton(
+                        up = false,
+                        enabled = canMoveDown,
+                        title = category.title,
+                        onClick = onMoveDown,
+                        expanded = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryMoveButton(
+    up: Boolean,
+    enabled: Boolean,
+    title: String,
+    onClick: () -> Unit,
+    expanded: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val label = "Move $title ${if (up) "up" else "down"}"
+    if (expanded) {
+        Surface(
+            onClick = onClick,
+            enabled = enabled,
+            shape = RoundedCornerShape(12.dp),
+            color = if (enabled) SageSoft else Oat,
+            border = BorderStroke(1.dp, Line),
+            modifier = modifier
+                .height(48.dp)
+                .semantics { contentDescription = label }
         ) {
-            Box(
-                modifier = Modifier
-                    .size(54.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(paletteFor(category.id).background),
-                contentAlignment = Alignment.Center
+            Row(
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxSize()
             ) {
+                Icon(
+                    imageVector = if (up) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = if (enabled) Sage else InkSoft.copy(alpha = 0.4f),
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(2.dp))
                 Text(
-                    text = category.emoji,
-                    fontSize = 28.sp,
+                    text = if (up) "Move up" else "Move down",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = if (enabled) Sage else InkSoft.copy(alpha = 0.4f),
                     modifier = Modifier.clearAndSetSemantics { }
                 )
             }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = category.title,
-                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
-                    color = Ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "$wordCount ${if (wordCount == 1) "word" else "words"} · Tap to choose words",
-                    fontFamily = Nunito,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    color = InkSoft,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            IconButton(onClick = onEdit, modifier = Modifier.size(42.dp)) {
-                Icon(
-                    imageVector = Icons.Filled.Edit,
-                    contentDescription = "Edit ${category.title}",
-                    tint = Sage,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            IconButton(onClick = onDelete, modifier = Modifier.size(42.dp)) {
-                Icon(
-                    imageVector = Icons.Filled.Delete,
-                    contentDescription = "Delete ${category.title}",
-                    tint = Terracotta,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+        }
+    } else {
+        IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp)) {
+            Icon(
+                imageVector = if (up) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = label,
+                tint = if (enabled) Sage else Line,
+                modifier = Modifier.size(24.dp)
+            )
         }
     }
 }

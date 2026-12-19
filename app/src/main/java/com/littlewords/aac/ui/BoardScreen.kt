@@ -864,6 +864,10 @@ private fun BoardBody(
             }
         }
 
+        if (viewModel.showBackupTip && !tiny) {
+            BackupTip(onDismiss = viewModel::dismissBackupTip)
+        }
+
         if (!tiny) {
             Row(
                 modifier = Modifier
@@ -953,6 +957,41 @@ private fun BoardBody(
                     thickness = if (tiny) 3.dp else if (compact) 4.dp else 5.dp,
                     verticalInset = if (tiny) 2.dp else 8.dp,
                     modifier = Modifier.matchParentSize()
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BackupTip(onDismiss: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = HoneySoft,
+        modifier = Modifier
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "💾 Tip: Save a backup so you do not lose your words, photos, and settings. Open Grown-ups, then Voice & board, then Backup.",
+                fontFamily = Nunito,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+                color = HoneyInk,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = "Got it",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp,
+                    color = HoneyInk
                 )
             }
         }

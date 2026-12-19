@@ -69,6 +69,12 @@ class AppRepository(context: Context) {
     fun loadLastBackupTime(): Long? =
         prefs.getLong(KEY_LAST_BACKUP_TIME, 0L).takeIf { it > 0L }
 
+    fun loadBackupTipSeen(): Boolean = prefs.getBoolean(KEY_BACKUP_TIP_SEEN, false)
+
+    fun saveBackupTipSeen() {
+        prefs.edit().putBoolean(KEY_BACKUP_TIP_SEEN, true).apply()
+    }
+
     private fun putSettings(editor: SharedPreferences.Editor, settings: AppSettings): SharedPreferences.Editor =
         editor
             .putBoolean(KEY_WELCOME_SEEN, settings.welcomeSeen)
@@ -600,6 +606,7 @@ class AppRepository(context: Context) {
         const val MAX_PHOTO_BYTES = 5_000_000
         const val MAX_PHOTOS = 500
         const val KEY_WELCOME_SEEN = "welcome_seen"
+        const val KEY_BACKUP_TIP_SEEN = "backup_tip_seen"
         const val KEY_SPEECH_RATE = "speech_rate"
         const val KEY_SPEECH_PITCH = "speech_pitch"
         const val KEY_AUTO_SPEAK = "auto_speak_each_word"

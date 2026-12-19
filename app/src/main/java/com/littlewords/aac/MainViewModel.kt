@@ -55,6 +55,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var lastBackupTime by mutableStateOf(repository.loadLastBackupTime())
         private set
+    private var backupTipSeen by mutableStateOf(repository.loadBackupTipSeen())
     var showGate by mutableStateOf(false)
         private set
     var selectedCategoryId by mutableStateOf(CATEGORY_CORE)
@@ -63,6 +64,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         private set
     val showQuickCore: Boolean
         get() = quickCoreActive || (selectedCategoryId != CATEGORY_CORE && selectedCategoryId != CATEGORY_ALL)
+    val showBackupTip: Boolean
+        get() = settings.welcomeSeen && !backupTipSeen && lastBackupTime == null
     val selectedCategory: BoardCategory?
         get() = categories.firstOrNull { it.id == selectedCategoryId }
     var sentence by mutableStateOf(listOf<AacSymbol>())
@@ -112,6 +115,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun finishWelcome() {
         persistSettings(settings.copy(welcomeSeen = true))
         screen = Screen.Board
+    }
+
+    fun dismissBackupTip() {
+        if (backupTipSeen) return
+        backupTipSeen = true
+        repository.saveBackupTipSeen()
     }
 
     fun showWelcomeAgain() {
@@ -279,6 +288,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             customCategories = updated
             repository.saveCustomCategories(updated)
         }
+    }
+
+    fun moveCustomCategory(categoryId: String, up: Boolean) {
+        val index = customCategories.indexOfFirst { it.id == categoryId }
+        if (index < 0) return
+        val target = if (up) index - 1 else index + 1
+        if (target !in customCategories.indices) return
+        val updated = customCategories.toMutableList()
+        val category = updated.removeAt(index)
+        updated.add(target, category)
+        customCategories = updated
+        repository.saveCustomCategories(updated)
     }
 
     fun deleteCustomCategory(categoryId: String) {
@@ -453,6 +474,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 customWords = backup.words
                 customCategories = backup.categories
                 wordCategoryOverrides = backup.wordCategories
+                backupTipSeen = true
+                repository.saveBackupTipSeen()
                 quickCoreActive = false
                 if (categories.none { it.id == selectedCategoryId }) {
                     selectedCategoryId = CATEGORY_ALL
