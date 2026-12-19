@@ -1471,7 +1471,7 @@ private fun VoiceTab(
         item {
             SettingsCard(title = "Privacy", emoji = "🔒", narrow = narrow) {
                 Text(
-                    text = "Everything stays on this phone. Learning Words has no accounts, no ads, and no internet access.",
+                    text = "Everything stays on this device. Learning Words has no accounts, no ads, and no internet access.",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = if (narrow) 12.sp else 15.sp,

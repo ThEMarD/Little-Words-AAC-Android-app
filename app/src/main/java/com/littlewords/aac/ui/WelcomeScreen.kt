@@ -91,7 +91,7 @@ fun WelcomeScreen(onStart: () -> Unit) {
         }
         Spacer(Modifier.height(14.dp))
         Text(
-            text = "No accounts. No ads. Everything stays on this phone.",
+            text = "No accounts. No ads. Everything stays on this device.",
             style = MaterialTheme.typography.bodySmall,
             color = InkSoft,
             textAlign = TextAlign.Center
