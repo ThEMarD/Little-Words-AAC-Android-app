@@ -1775,11 +1775,13 @@ private fun SettingsCard(
             modifier = Modifier.padding(if (narrow) 10.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(if (narrow) 8.dp else 10.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clearAndSetSemantics { contentDescription = title }
+            ) {
                 Text(
                     text = emoji,
-                    fontSize = if (narrow) 15.sp else 18.sp,
-                    modifier = Modifier.clearAndSetSemantics { }
+                    fontSize = if (narrow) 15.sp else 18.sp
                 )
                 Spacer(Modifier.width(if (narrow) 4.dp else 8.dp))
                 Text(
