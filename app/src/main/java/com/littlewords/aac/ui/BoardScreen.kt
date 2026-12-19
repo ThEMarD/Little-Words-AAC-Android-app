@@ -846,7 +846,7 @@ private fun BoardBody(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "The voice is not ready on this phone.",
+                        text = "The voice is not ready on this device.",
                         fontFamily = Nunito,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp,

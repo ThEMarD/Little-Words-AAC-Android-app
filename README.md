@@ -16,7 +16,7 @@ The app works fully on the device. It has no accounts, no ads, and no internet a
   sentence. Tap Recent to pick one of the last 5 spoken sentences and say it
   again.
 - **My words**: Add your own words and phrases in the Grown-ups area. Choose an
-  emoji or a photo from the phone. Set the spoken text and choose whether the
+  emoji or a photo from the device. Set the spoken text and choose whether the
   word speaks at once or joins a sentence.
 - **Voice and board settings**: Change speech speed and pitch, choose an English
   text-to-speech voice, turn on "Speak each word as it is tapped", or use

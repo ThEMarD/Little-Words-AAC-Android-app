@@ -602,7 +602,7 @@ private fun MyWordsTab(
         }
         item {
             Text(
-                text = "Add family names, pets, or favourite things. Use an emoji or a photo from this phone.",
+                text = "Add family names, pets, or favourite things. Use an emoji or a photo from this device.",
                 fontFamily = Nunito,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
@@ -1322,7 +1322,7 @@ private fun VoiceTab(
             SettingsCard(title = "How the voice sounds", emoji = "🔊", narrow = narrow) {
                 if (speech.unavailable) {
                     Text(
-                        text = "The voice is not ready on this phone. Check that a text-to-speech engine is installed and enabled in the phone settings.",
+                        text = "The voice is not ready on this device. Check that a text-to-speech engine is installed and enabled in the device settings.",
                         fontFamily = Nunito,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp,
@@ -1347,7 +1347,7 @@ private fun VoiceTab(
                 )
                 val voiceLabel = settings.voiceName?.let { name ->
                     speech.voices.firstOrNull { it.name == name }?.let { "${it.label} · ${it.sublabel}" } ?: name
-                } ?: "Phone default voice"
+                } ?: "Device default voice"
                 Text(
                     text = "Voice: $voiceLabel",
                     fontFamily = Nunito,
@@ -2019,7 +2019,7 @@ private fun VoicePickerDialog(
         text = {
             if (voices.isEmpty()) {
                 Text(
-                    text = "No other English voices were found on this phone. You can install more voices in the phone's text-to-speech settings.",
+                    text = "No other English voices were found on this device. You can install more voices in the device's text-to-speech settings.",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp,
@@ -2032,7 +2032,7 @@ private fun VoicePickerDialog(
                 ) {
                     item {
                         VoiceRow(
-                            label = "Phone default voice",
+                            label = "Device default voice",
                             sublabel = "Best choice for most families",
                             selected = current == null,
                             onClick = { onSelect(null) }
