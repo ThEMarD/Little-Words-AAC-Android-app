@@ -8,9 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +31,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
@@ -75,8 +75,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -106,11 +109,14 @@ fun GateDialog(onCancel: () -> Unit, onUnlock: () -> Unit) {
     var answer by remember { mutableStateOf("") }
     var showError by remember { mutableStateOf(false) }
     val narrow = LocalPaneSize.current.width < NarrowPaneWidth
+    val view = LocalView.current
+    val errorText = "That is not right. Try again."
     val submit = {
         if (answer.toIntOrNull() == a + b) {
             onUnlock()
         } else {
             showError = true
+            view.announceForAccessibility(errorText)
         }
     }
 
@@ -119,11 +125,7 @@ fun GateDialog(onCancel: () -> Unit, onUnlock: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.42f))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onCancel
-                )
+                .pointerInput(Unit) { detectTapGestures { onCancel() } }
         )
         Box(
             modifier = Modifier
@@ -153,7 +155,8 @@ fun GateDialog(onCancel: () -> Unit, onUnlock: () -> Unit) {
                         fontFamily = Nunito,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = if (narrow) 14.sp else 22.sp,
-                        color = Ink
+                        color = Ink,
+                        modifier = Modifier.semantics { heading() }
                     )
                     Text(
                         text = "To open the parent settings, answer this question.",
@@ -191,7 +194,7 @@ fun GateDialog(onCancel: () -> Unit, onUnlock: () -> Unit) {
                     )
                     if (showError) {
                         Text(
-                            text = "That is not right. Try again.",
+                            text = errorText,
                             fontFamily = Nunito,
                             fontWeight = FontWeight.Bold,
                             fontSize = if (narrow) 12.sp else 14.sp,
@@ -323,7 +326,8 @@ fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
                     fontFamily = Nunito,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 22.sp,
-                    color = Ink
+                    color = Ink,
+                    modifier = Modifier.semantics { heading() }
                 )
             },
             text = {
@@ -499,8 +503,11 @@ private fun TabButton(
     narrow: Boolean = false
 ) {
     Surface(
-        onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.selectable(
+            selected = selected,
+            onClick = onClick,
+            role = Role.Tab
+        ),
         shape = RoundedCornerShape(14.dp),
         color = if (selected) Ivory else Color.Transparent,
         shadowElevation = if (selected) 1.dp else 0.dp
@@ -542,7 +549,8 @@ private fun MyWordsTab(
                         fontFamily = Nunito,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 16.sp,
-                        color = Ink
+                        color = Ink,
+                        modifier = Modifier.semantics { heading() }
                     )
                     Button(
                         onClick = onAdd,
@@ -566,7 +574,9 @@ private fun MyWordsTab(
                         text = "Your own words",
                         style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
                         color = Ink,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() }
                     )
                     Button(
                         onClick = onAdd,
@@ -735,7 +745,8 @@ private fun CategoriesTab(viewModel: MainViewModel, narrow: Boolean) {
                         fontFamily = Nunito,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 16.sp,
-                        color = Ink
+                        color = Ink,
+                        modifier = Modifier.semantics { heading() }
                     )
                     Button(
                         onClick = {
@@ -762,7 +773,9 @@ private fun CategoriesTab(viewModel: MainViewModel, narrow: Boolean) {
                         text = "Your categories",
                         style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
                         color = Ink,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() }
                     )
                     Button(
                         onClick = {
@@ -875,7 +888,8 @@ private fun CategoriesTab(viewModel: MainViewModel, narrow: Boolean) {
                     fontFamily = Nunito,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 22.sp,
-                    color = Ink
+                    color = Ink,
+                    modifier = Modifier.semantics { heading() }
                 )
             },
             text = {
@@ -1010,7 +1024,8 @@ private fun CategoryEditorDialog(
                 fontFamily = Nunito,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 22.sp,
-                color = Ink
+                color = Ink,
+                modifier = Modifier.semantics { heading() }
             )
         },
         text = {
@@ -1037,7 +1052,8 @@ private fun CategoryEditorDialog(
                     fontFamily = Nunito,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
-                    color = Ink
+                    color = Ink,
+                    modifier = Modifier.semantics { heading() }
                 )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1046,14 +1062,19 @@ private fun CategoryEditorDialog(
                     options.forEach { option ->
                         val selected = option == emoji
                         Surface(
-                            onClick = { emoji = option },
                             shape = RoundedCornerShape(14.dp),
                             color = if (selected) SageSoft else Oat,
                             border = BorderStroke(
                                 width = if (selected) 2.dp else 1.dp,
                                 color = if (selected) Sage else Line
                             ),
-                            modifier = Modifier.semantics { contentDescription = emojiLabel(option) }
+                            modifier = Modifier
+                                .semantics { contentDescription = emojiLabel(option) }
+                                .selectable(
+                                    selected = selected,
+                                    onClick = { emoji = option },
+                                    role = Role.RadioButton
+                                )
                         ) {
                             Box(
                                 modifier = Modifier.size(44.dp),
@@ -1123,9 +1144,12 @@ private fun CategoryWordsDialog(viewModel: MainViewModel, categoryId: String, on
                 fontSize = 22.sp,
                 color = Ink,
                 modifier = if (picking) {
-                    Modifier
+                    Modifier.semantics { heading() }
                 } else {
-                    Modifier.clearAndSetSemantics { contentDescription = category.title }
+                    Modifier.clearAndSetSemantics {
+                        contentDescription = category.title
+                        heading()
+                    }
                 }
             )
         },
@@ -1705,7 +1729,8 @@ private fun BackupCard(viewModel: MainViewModel, narrow: Boolean) {
                     fontFamily = Nunito,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 22.sp,
-                    color = Ink
+                    color = Ink,
+                    modifier = Modifier.semantics { heading() }
                 )
             },
             text = {
@@ -1777,7 +1802,10 @@ private fun SettingsCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.clearAndSetSemantics { contentDescription = title }
+                modifier = Modifier.clearAndSetSemantics {
+                    contentDescription = title
+                    heading()
+                }
             ) {
                 Text(
                     text = emoji,
@@ -1812,7 +1840,8 @@ private fun SliderRow(
             fontFamily = Nunito,
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
-            color = Ink
+            color = Ink,
+            modifier = Modifier.clearAndSetSemantics { }
         )
         Slider(
             value = value.coerceIn(range.start, range.endInclusive),
@@ -1822,7 +1851,8 @@ private fun SliderRow(
                 thumbColor = Sage,
                 activeTrackColor = Sage,
                 inactiveTrackColor = Line
-            )
+            ),
+            modifier = Modifier.semantics { contentDescription = label }
         )
         Row {
             Text(
@@ -1831,14 +1861,17 @@ private fun SliderRow(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 11.sp,
                 color = InkSoft,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .clearAndSetSemantics { }
             )
             Text(
                 text = rightHint,
                 fontFamily = Nunito,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 11.sp,
-                color = InkSoft
+                color = InkSoft,
+                modifier = Modifier.clearAndSetSemantics { }
             )
         }
     }
@@ -1869,7 +1902,11 @@ private fun SwitchRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .clickable { onChange(!checked) }
+                .toggleable(
+                    value = checked,
+                    role = Role.Switch,
+                    onValueChange = onChange
+                )
                 .padding(vertical = 4.dp)
         ) {
             Text(
@@ -1890,7 +1927,7 @@ private fun SwitchRow(
             Spacer(Modifier.height(4.dp))
             Switch(
                 checked = checked,
-                onCheckedChange = onChange,
+                onCheckedChange = null,
                 colors = sageSwitchColors()
             )
         }
@@ -1899,7 +1936,11 @@ private fun SwitchRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .clickable { onChange(!checked) }
+                .toggleable(
+                    value = checked,
+                    role = Role.Switch,
+                    onValueChange = onChange
+                )
                 .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1923,7 +1964,7 @@ private fun SwitchRow(
             Spacer(Modifier.width(10.dp))
             Switch(
                 checked = checked,
-                onCheckedChange = onChange,
+                onCheckedChange = null,
                 colors = sageSwitchColors()
             )
         }
@@ -1947,7 +1988,8 @@ private fun VoicePickerDialog(
                 fontFamily = Nunito,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 22.sp,
-                color = Ink
+                color = Ink,
+                modifier = Modifier.semantics { heading() }
             )
         },
         text = {
@@ -2002,13 +2044,17 @@ private fun VoiceRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.RadioButton
+            )
             .padding(vertical = 8.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         RadioButton(
             selected = selected,
-            onClick = onClick,
+            onClick = null,
             colors = RadioButtonDefaults.colors(selectedColor = Sage)
         )
         Spacer(Modifier.width(8.dp))
@@ -2050,7 +2096,8 @@ private fun BoardWordsDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                 fontFamily = Nunito,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 22.sp,
-                color = Ink
+                color = Ink,
+                modifier = Modifier.semantics { heading() }
             )
         },
         text = {
@@ -2078,7 +2125,18 @@ private fun BoardWordsDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                                 .padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .toggleable(
+                                        value = !categoryHidden,
+                                        role = Role.Switch,
+                                        onValueChange = { checked ->
+                                            viewModel.setCategoryHidden(category.id, !checked)
+                                        }
+                                    ),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Text(
                                     text = category.emoji,
                                     fontSize = 18.sp,
@@ -2103,7 +2161,7 @@ private fun BoardWordsDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                                 }
                                 Switch(
                                     checked = !categoryHidden,
-                                    onCheckedChange = { checked -> viewModel.setCategoryHidden(category.id, !checked) },
+                                    onCheckedChange = null,
                                     colors = sageSwitchColors()
                                 )
                             }

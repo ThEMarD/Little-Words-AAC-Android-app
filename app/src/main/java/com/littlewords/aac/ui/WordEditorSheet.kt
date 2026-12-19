@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
@@ -52,8 +53,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -150,7 +153,8 @@ fun WordEditorSheet(
             Text(
                 text = if (initial == null) "Add a word" else "Edit word",
                 style = MaterialTheme.typography.headlineSmall,
-                color = Ink
+                color = Ink,
+                modifier = Modifier.semantics { heading() }
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -179,7 +183,8 @@ fun WordEditorSheet(
                     Text(
                         text = label.trim().ifEmpty { "Your word" },
                         style = MaterialTheme.typography.titleLarge,
-                        color = if (label.isBlank()) InkSoft else Ink
+                        color = if (label.isBlank()) InkSoft else Ink,
+                        modifier = Modifier.clearAndSetSemantics { }
                     )
                     Text(
                         text = if (speakNow) "Speaks right away when tapped" else "Adds to the sentence",
@@ -229,26 +234,32 @@ fun WordEditorSheet(
                 Text(
                     text = "Picture",
                     style = MaterialTheme.typography.titleSmall,
-                    color = Ink
+                    color = Ink,
+                    modifier = Modifier.semantics { heading() }
                 )
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(EmojiOptions, key = { it }) { option ->
                         val selected = photoPath == null && emoji == option
                         Surface(
-                            onClick = {
-                                if (photoPath != null) {
-                                    discardNewPhoto()
-                                    photoPath = null
-                                }
-                                emoji = option
-                            },
                             shape = RoundedCornerShape(16.dp),
                             color = if (selected) SageSoft else Oat,
                             border = BorderStroke(
                                 width = if (selected) 2.dp else 1.dp,
                                 color = if (selected) Sage else Line
                             ),
-                            modifier = Modifier.semantics { contentDescription = emojiLabel(option) }
+                            modifier = Modifier
+                                .semantics { contentDescription = emojiLabel(option) }
+                                .selectable(
+                                    selected = selected,
+                                    onClick = {
+                                        if (photoPath != null) {
+                                            discardNewPhoto()
+                                            photoPath = null
+                                        }
+                                        emoji = option
+                                    },
+                                    role = Role.RadioButton
+                                )
                         ) {
                             Box(
                                 modifier = Modifier.size(50.dp),
@@ -317,7 +328,8 @@ fun WordEditorSheet(
                 Text(
                     text = "Category",
                     style = MaterialTheme.typography.titleSmall,
-                    color = Ink
+                    color = Ink,
+                    modifier = Modifier.semantics { heading() }
                 )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -326,13 +338,19 @@ fun WordEditorSheet(
                     categoryOptions.forEach { option ->
                         val selected = option.id == categoryId
                         Surface(
-                            onClick = { categoryId = option.id },
                             shape = RoundedCornerShape(50),
                             color = if (selected) SageSoft else Oat,
                             border = BorderStroke(
                                 width = if (selected) 2.dp else 1.dp,
                                 color = if (selected) Sage else Line
-                            )
+                            ),
+                            modifier = Modifier
+                                .semantics { contentDescription = option.title }
+                                .selectable(
+                                    selected = selected,
+                                    onClick = { categoryId = option.id },
+                                    role = Role.RadioButton
+                                )
                         ) {
                             Text(
                                 text = "${option.emoji} ${option.title}",
@@ -343,7 +361,7 @@ fun WordEditorSheet(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier
-                                    .clearAndSetSemantics { contentDescription = option.title }
+                                    .clearAndSetSemantics { }
                                     .padding(horizontal = 12.dp, vertical = 8.dp)
                             )
                         }
@@ -355,7 +373,8 @@ fun WordEditorSheet(
                 Text(
                     text = "When it is tapped",
                     style = MaterialTheme.typography.titleSmall,
-                    color = Ink
+                    color = Ink,
+                    modifier = Modifier.semantics { heading() }
                 )
                 ModeOption(
                     title = "Add to sentence",
@@ -443,14 +462,19 @@ private fun ModeOption(
     onClick: () -> Unit
 ) {
     Surface(
-        onClick = onClick,
         shape = RoundedCornerShape(18.dp),
         color = if (selected) SageSoft else Oat,
         border = BorderStroke(
             width = if (selected) 2.dp else 1.dp,
             color = if (selected) Sage else Line
         ),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.RadioButton
+            )
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
@@ -458,7 +482,7 @@ private fun ModeOption(
         ) {
             RadioButton(
                 selected = selected,
-                onClick = onClick,
+                onClick = null,
                 colors = RadioButtonDefaults.colors(selectedColor = Sage)
             )
             Spacer(Modifier.width(4.dp))

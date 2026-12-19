@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.littlewords.aac.MainViewModel
@@ -128,16 +129,26 @@ fun AacApp(viewModel: MainViewModel) {
                 LocalMinimumInteractiveComponentSize provides
                     if (narrow) 0.dp else LocalMinimumInteractiveComponentSize.current
             ) {
-                when (viewModel.screen) {
-                    Screen.Welcome -> WelcomeScreen(onStart = viewModel::finishWelcome)
-                    Screen.Board -> BoardScreen(
-                        viewModel = viewModel,
-                        onOpenParent = viewModel::openGate
-                    )
-                    Screen.Parent -> ParentZoneScreen(
-                        viewModel = viewModel,
-                        onClose = viewModel::closeParent
-                    )
+                Box(
+                    modifier = if (viewModel.showGate) {
+                        Modifier
+                            .fillMaxSize()
+                            .clearAndSetSemantics { }
+                    } else {
+                        Modifier.fillMaxSize()
+                    }
+                ) {
+                    when (viewModel.screen) {
+                        Screen.Welcome -> WelcomeScreen(onStart = viewModel::finishWelcome)
+                        Screen.Board -> BoardScreen(
+                            viewModel = viewModel,
+                            onOpenParent = viewModel::openGate
+                        )
+                        Screen.Parent -> ParentZoneScreen(
+                            viewModel = viewModel,
+                            onClose = viewModel::closeParent
+                        )
+                    }
                 }
 
                 if (viewModel.showGate) {

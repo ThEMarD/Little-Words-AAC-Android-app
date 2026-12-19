@@ -67,6 +67,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
@@ -1248,7 +1249,8 @@ private fun WordCard(
                     fontFamily = Nunito,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = if (tiny) 9.sp else 10.sp,
-                    color = palette.accent
+                    color = palette.accent,
+                    modifier = Modifier.clearAndSetSemantics { }
                 )
             }
         }
@@ -1332,7 +1334,8 @@ private fun SentenceHeader(
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 11.sp,
                 letterSpacing = 1.2.sp,
-                color = InkSoft
+                color = InkSoft,
+                modifier = Modifier.semantics { heading() }
             )
             Spacer(Modifier.weight(1f))
             if (isSpeaking) {
@@ -1440,7 +1443,8 @@ private fun RecentSentencesDialog(viewModel: MainViewModel, onDismiss: () -> Uni
                 fontFamily = Nunito,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 22.sp,
-                color = Ink
+                color = Ink,
+                modifier = Modifier.semantics { heading() }
             )
         },
         text = {
@@ -1743,11 +1747,12 @@ private fun SentenceChip(
                 overflow = TextOverflow.Ellipsis,
                 // In the compact panel the chip is bounded by the box width, so the
                 // label can shrink and ellipsize. The bottom bar scrolls instead.
-                modifier = if (compact) Modifier.weight(1f, fill = false) else Modifier
+                modifier = (if (compact) Modifier.weight(1f, fill = false) else Modifier)
+                    .clearAndSetSemantics { contentDescription = "Remove ${word.label}" }
             )
             Icon(
                 imageVector = Icons.Filled.Close,
-                contentDescription = "Remove ${word.label}",
+                contentDescription = null,
                 tint = InkSoft,
                 modifier = Modifier.size(if (compact) 12.dp else 14.dp)
             )
