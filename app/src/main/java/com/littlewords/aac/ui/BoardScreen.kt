@@ -1673,7 +1673,20 @@ private fun CompactRecentSentencesCard(
                     .then(if (fillHeight) Modifier.weight(1f) else Modifier),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                recentSentences.forEach { recent ->
+                if (recentSentences.isEmpty()) {
+                    FitText(
+                        text = "No recent sentences yet.",
+                        maxFontSize = 14.sp,
+                        maxLines = 2,
+                        style = TextStyle(
+                            fontFamily = Nunito,
+                            fontWeight = FontWeight.SemiBold,
+                            color = InkSoft
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    recentSentences.forEach { recent ->
                     Surface(
                         onClick = {
                             viewModel.useRecentSentence(recent)
@@ -1704,6 +1717,7 @@ private fun CompactRecentSentencesCard(
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         )
                     }
+                }
                 }
             }
             Spacer(Modifier.height(4.dp))
