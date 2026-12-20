@@ -65,19 +65,26 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.littlewords.aac.MainViewModel
 import com.littlewords.aac.data.AacSymbol
 import com.littlewords.aac.data.BoardCategory
@@ -1500,11 +1507,12 @@ private fun HistoryPill(
 
 @Composable
 private fun RecentSentencesDialog(viewModel: MainViewModel, onDismiss: () -> Unit, compact: Boolean) {
+    if (compact) {
+        CompactRecentSentencesDialog(viewModel, onDismiss)
+        return
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
-        // Material applies this modifier to the dialog's outer box, so the
-        // padding keeps side margins in panes as narrow as the sentence bar.
-        modifier = if (compact) Modifier.padding(horizontal = 8.dp) else Modifier,
         containerColor = Ivory,
         shape = RoundedCornerShape(28.dp),
         title = {
@@ -1512,8 +1520,7 @@ private fun RecentSentencesDialog(viewModel: MainViewModel, onDismiss: () -> Uni
                 text = "Recent sentences",
                 fontFamily = Nunito,
                 fontWeight = FontWeight.ExtraBold,
-                // 20sp keeps the title on one line in panes as narrow as 250dp.
-                fontSize = if (compact) 20.sp else 22.sp,
+                fontSize = 22.sp,
                 color = Ink,
                 modifier = Modifier.semantics { heading() }
             )
@@ -1527,8 +1534,7 @@ private fun RecentSentencesDialog(viewModel: MainViewModel, onDismiss: () -> Uni
                     text = "Tap a sentence to say it again.",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
-                    // 12sp keeps the hint on one line in panes as narrow as 250dp.
-                    fontSize = if (compact) 12.sp else 14.sp,
+                    fontSize = 14.sp,
                     color = InkSoft
                 )
                 viewModel.recentSentences.forEach { recent ->
@@ -1552,10 +1558,7 @@ private fun RecentSentencesDialog(viewModel: MainViewModel, onDismiss: () -> Uni
                                 .clearAndSetSemantics {
                                     contentDescription = recent.words.joinToString(" ") { it.label }
                                 }
-                                .padding(
-                                    horizontal = if (compact) 10.dp else 12.dp,
-                                    vertical = if (compact) 8.dp else 10.dp
-                                )
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
                         )
                     }
                 }
@@ -1573,6 +1576,234 @@ private fun RecentSentencesDialog(viewModel: MainViewModel, onDismiss: () -> Uni
             }
         }
     )
+}
+
+// Narrow-pane dialog: wraps its content at normal text sizes. When large
+// system font sizes make the content taller than the pane, it fills the pane
+// height so the sentence rows share the space equally, and each text shrinks
+// to fit instead of clipping or wrapping the title and hint.
+@Composable
+private fun CompactRecentSentencesDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
+    val titleStyle = TextStyle(
+        fontFamily = Nunito,
+        fontWeight = FontWeight.ExtraBold,
+        color = Ink
+    )
+    val hintStyle = TextStyle(
+        fontFamily = Nunito,
+        fontWeight = FontWeight.SemiBold,
+        color = InkSoft
+    )
+    val rowStyle = TextStyle(
+        fontFamily = Nunito,
+        fontWeight = FontWeight.Bold,
+        color = Ink
+    )
+    val closeStyle = TextStyle(
+        fontFamily = Nunito,
+        fontWeight = FontWeight.Bold,
+        color = InkSoft
+    )
+    val recentSentences = viewModel.recentSentences
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            val measurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            val widthPx = constraints.maxWidth
+            val heightPx = constraints.maxHeight
+            val fillHeight = remember(recentSentences, widthPx, heightPx, density.fontScale) {
+                val padH = with(density) { 12.dp.roundToPx() }
+                val padV = with(density) { 10.dp.roundToPx() }
+                val textWidth = widthPx - padH * 2
+                val rowPadH = with(density) { 10.dp.roundToPx() }
+                val rowPadV = with(density) { 6.dp.roundToPx() }
+                val rowTextWidth = textWidth - rowPadH * 2
+                val gap = with(density) { 6.dp.roundToPx() }
+                fun measuredHeight(text: String, size: TextUnit, style: TextStyle, maxWidth: Int): Int =
+                    measurer.measure(
+                        text = text,
+                        style = style.copy(fontSize = size),
+                        softWrap = true,
+                        constraints = Constraints(maxWidth = maxWidth)
+                    ).size.height
+                var total = 0
+                val titleSize = fittedFontSize(
+                    measurer, "Recent sentences", 20.sp, 1, titleStyle, textWidth, Constraints.Infinity
+                )
+                total += measuredHeight("Recent sentences", titleSize, titleStyle, textWidth)
+                val hintSize = fittedFontSize(
+                    measurer, "Tap a sentence to say it again.", 12.sp, 2, hintStyle, textWidth, Constraints.Infinity
+                )
+                total += measuredHeight("Tap a sentence to say it again.", hintSize, hintStyle, textWidth)
+                total += with(density) { 14.dp.roundToPx() }
+                total += padV * 2
+                recentSentences.forEach { recent ->
+                    val text = recent.words.joinToString(" ") { "${it.emoji} ${it.label}" }
+                    val size = fittedFontSize(
+                        measurer, text, 15.sp, 4, rowStyle, rowTextWidth, Constraints.Infinity
+                    )
+                    total += measuredHeight(text, size, rowStyle, rowTextWidth) + rowPadV * 2
+                }
+                total += gap * (recentSentences.size - 1).coerceAtLeast(0)
+                val closeTextHeight = measuredHeight("Close", 16.sp, closeStyle, textWidth)
+                val minTouch = with(density) { 48.dp.roundToPx() }
+                val closeButtonPad = with(density) { 16.dp.roundToPx() }
+                total += maxOf(minTouch, closeTextHeight + closeButtonPad)
+                val slack = with(density) { 12.dp.roundToPx() }
+                total + slack > heightPx
+            }
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier),
+                shape = RoundedCornerShape(28.dp),
+                color = Ivory
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (fillHeight) Modifier.fillMaxSize() else Modifier)
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                ) {
+                    FitText(
+                        text = "Recent sentences",
+                        maxFontSize = 20.sp,
+                        maxLines = 1,
+                        style = titleStyle,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { heading() }
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    FitText(
+                        text = "Tap a sentence to say it again.",
+                        maxFontSize = 12.sp,
+                        maxLines = 2,
+                        style = hintStyle,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(if (fillHeight) Modifier.weight(1f) else Modifier),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        recentSentences.forEach { recent ->
+                            Surface(
+                                onClick = {
+                                    viewModel.useRecentSentence(recent)
+                                    onDismiss()
+                                },
+                                shape = RoundedCornerShape(16.dp),
+                                color = Oat,
+                                border = BorderStroke(1.dp, Line),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .then(if (fillHeight) Modifier.weight(1f) else Modifier)
+                            ) {
+                                FitText(
+                                    text = recent.words.joinToString(" ") { "${it.emoji} ${it.label}" },
+                                    maxFontSize = 15.sp,
+                                    maxLines = 4,
+                                    style = rowStyle,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .then(if (fillHeight) Modifier.fillMaxSize() else Modifier)
+                                        .clearAndSetSemantics {
+                                            contentDescription = recent.words.joinToString(" ") { it.label }
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.CenterEnd
+                    ) {
+                        TextButton(onClick = onDismiss) {
+                            Text(
+                                text = "Close",
+                                style = closeStyle,
+                                fontSize = 16.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Steps the font size down from maxFontSize until the wrapped text fits the
+// given line limit and width. A maxHeight of Constraints.Infinity ignores height.
+private fun fittedFontSize(
+    measurer: TextMeasurer,
+    text: String,
+    maxFontSize: TextUnit,
+    maxLines: Int,
+    style: TextStyle,
+    maxWidth: Int,
+    maxHeight: Int,
+    minFontSize: TextUnit = 8.sp
+): TextUnit {
+    var size = maxFontSize.value
+    while (size > minFontSize.value) {
+        val layout = measurer.measure(
+            text = text,
+            style = style.copy(fontSize = size.sp),
+            maxLines = Int.MAX_VALUE,
+            softWrap = true,
+            constraints = Constraints(maxWidth = maxWidth)
+        )
+        val fitsHeight = maxHeight == Constraints.Infinity || layout.size.height <= maxHeight
+        if (layout.lineCount <= maxLines && fitsHeight) break
+        size -= 0.5f
+    }
+    return size.sp
+}
+
+// Draws text at maxFontSize when it fits the available box. If the system
+// font scale makes it too big, it steps the font size down until all lines fit.
+@Composable
+private fun FitText(
+    text: String,
+    maxFontSize: TextUnit,
+    maxLines: Int,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    minFontSize: TextUnit = 8.sp
+) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(
+        modifier = modifier,
+        contentAlignment = Alignment.CenterStart
+    ) {
+        val maxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth else Constraints.Infinity
+        val maxHeight = if (constraints.hasBoundedHeight) constraints.maxHeight else Constraints.Infinity
+        val fontSize = remember(text, maxWidth, maxHeight, maxFontSize, maxLines, style, minFontSize) {
+            fittedFontSize(measurer, text, maxFontSize, maxLines, style, maxWidth, maxHeight, minFontSize)
+        }
+        Text(
+            text = text,
+            style = style,
+            fontSize = fontSize,
+            maxLines = maxLines,
+            softWrap = true
+        )
+    }
 }
 
 @Composable
