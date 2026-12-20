@@ -1674,15 +1674,12 @@ private fun CompactRecentSentencesCard(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 if (recentSentences.isEmpty()) {
-                    FitText(
+                    Text(
                         text = "No recent sentences yet.",
-                        maxFontSize = 14.sp,
-                        maxLines = 2,
-                        style = TextStyle(
-                            fontFamily = Nunito,
-                            fontWeight = FontWeight.SemiBold,
-                            color = InkSoft
-                        ),
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        color = InkSoft,
                         modifier = Modifier.fillMaxWidth()
                     )
                 } else {
