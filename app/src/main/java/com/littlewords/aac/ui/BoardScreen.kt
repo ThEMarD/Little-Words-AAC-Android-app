@@ -1527,7 +1527,8 @@ private fun RecentSentencesDialog(viewModel: MainViewModel, onDismiss: () -> Uni
                     text = "Tap a sentence to say it again.",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
+                    // 12sp keeps the hint on one line in panes as narrow as 250dp.
+                    fontSize = if (compact) 12.sp else 14.sp,
                     color = InkSoft
                 )
                 viewModel.recentSentences.forEach { recent ->
