@@ -86,6 +86,10 @@ import com.littlewords.aac.data.SymbolKind
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
+// Narrow panes above the one-column limit use a compact sentence bar
+// (small pills, dense chips, and tighter buttons) so the controls fit.
+private val CompactSentenceBarWidth = 320.dp
+
 @Composable
 fun BoardScreen(viewModel: MainViewModel, onOpenParent: () -> Unit) {
     val symbols = viewModel.selectedSymbols()
@@ -102,6 +106,7 @@ fun BoardScreen(viewModel: MainViewModel, onOpenParent: () -> Unit) {
     // small header, sentence box, buttons, emoji chips and the card grid.
     val narrowPanel = widthDp < NarrowPaneWidth
     val compactTopBar = widthDp < CompactPaneWidth
+    val compactSentenceBar = widthDp < CompactSentenceBarWidth
     // Narrow side panels shrink so the grid still gets at least two columns.
     val compactPanel = useSidePanel && widthDp < 700.dp
     // Tiny panes (split-screen at its minimum height) hide the brand row and
@@ -180,7 +185,8 @@ fun BoardScreen(viewModel: MainViewModel, onOpenParent: () -> Unit) {
                         onBackspace = viewModel::backspace,
                         onClear = viewModel::clearSentence,
                         onSpeak = viewModel::speakSentence,
-                        onStop = viewModel::stopSpeech
+                        onStop = viewModel::stopSpeech,
+                        compact = compactSentenceBar
                     )
                 }
             ) { innerPadding ->
@@ -1569,37 +1575,47 @@ private fun SentenceBar(
     onBackspace: () -> Unit,
     onClear: () -> Unit,
     onSpeak: () -> Unit,
-    onStop: () -> Unit
+    onStop: () -> Unit,
+    compact: Boolean
 ) {
     Surface(
         color = Ivory,
         shadowElevation = 14.dp,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = RoundedCornerShape(
+            topStart = if (compact) 20.dp else 28.dp,
+            topEnd = if (compact) 20.dp else 28.dp
+        )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
+                .padding(
+                    start = if (compact) 8.dp else 16.dp,
+                    end = if (compact) 8.dp else 16.dp,
+                    top = if (compact) 8.dp else 12.dp,
+                    bottom = if (compact) 8.dp else 12.dp
+                )
         ) {
             SentenceHeader(
                 isSpeaking = isSpeaking,
                 canUndo = canUndo,
                 hasRecent = hasRecent,
                 onUndo = onUndo,
-                onOpenRecent = onOpenRecent
+                onOpenRecent = onOpenRecent,
+                compact = compact
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(if (compact) 4.dp else 6.dp))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp)
+                    .height(if (compact) 48.dp else 56.dp)
             ) {
                 if (sentence.isEmpty()) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(RoundedCornerShape(if (compact) 14.dp else 18.dp))
                             .background(Oat),
                         contentAlignment = Alignment.Center
                     ) {
@@ -1607,41 +1623,52 @@ private fun SentenceBar(
                             text = "Tap pictures to build a sentence.",
                             fontFamily = Nunito,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp,
-                            color = InkSoft
+                            fontSize = if (compact) 13.sp else 15.sp,
+                            color = InkSoft,
+                            textAlign = TextAlign.Center,
+                            modifier = if (compact) Modifier.padding(horizontal = 6.dp) else Modifier
                         )
                     }
                 } else {
                     LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxSize()
                     ) {
                         itemsIndexed(sentence) { index, word ->
-                            SentenceChip(word = word, onClick = { onRemove(index) })
+                            SentenceChip(
+                                word = word,
+                                onClick = { onRemove(index) },
+                                dense = compact
+                            )
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 BackspaceButton(
                     enabled = sentence.isNotEmpty(),
-                    onClick = onBackspace
+                    onClick = onBackspace,
+                    dense = compact
                 )
                 ClearButton(
                     enabled = sentence.isNotEmpty(),
-                    onClick = onClear
+                    onClick = onClear,
+                    dense = compact
                 )
-                Spacer(Modifier.weight(1f))
+                if (!compact) Spacer(Modifier.weight(1f))
                 SpeakButton(
                     isSpeaking = isSpeaking,
                     enabled = sentence.isNotEmpty() || isSpeaking,
                     onSpeak = onSpeak,
-                    onStop = onStop
+                    onStop = onStop,
+                    modifier = if (compact) Modifier.weight(1f) else Modifier,
+                    dense = compact
                 )
             }
         }
