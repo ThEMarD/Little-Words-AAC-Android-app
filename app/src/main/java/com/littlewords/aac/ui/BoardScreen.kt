@@ -213,7 +213,11 @@ fun BoardScreen(viewModel: MainViewModel, onOpenParent: () -> Unit) {
         }
     }
     if (showRecent) {
-        RecentSentencesDialog(viewModel = viewModel, onDismiss = { showRecent = false })
+        RecentSentencesDialog(
+            viewModel = viewModel,
+            onDismiss = { showRecent = false },
+            compact = compactSentenceBar
+        )
     }
 }
 
@@ -1495,9 +1499,12 @@ private fun HistoryPill(
 }
 
 @Composable
-private fun RecentSentencesDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
+private fun RecentSentencesDialog(viewModel: MainViewModel, onDismiss: () -> Unit, compact: Boolean) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        // Material applies this modifier to the dialog's outer box, so the
+        // padding keeps side margins in panes as narrow as the sentence bar.
+        modifier = if (compact) Modifier.padding(horizontal = 8.dp) else Modifier,
         containerColor = Ivory,
         shape = RoundedCornerShape(28.dp),
         title = {
@@ -1543,7 +1550,10 @@ private fun RecentSentencesDialog(viewModel: MainViewModel, onDismiss: () -> Uni
                                 .clearAndSetSemantics {
                                     contentDescription = recent.words.joinToString(" ") { it.label }
                                 }
-                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                                .padding(
+                                    horizontal = if (compact) 10.dp else 12.dp,
+                                    vertical = if (compact) 8.dp else 10.dp
+                                )
                         )
                     }
                 }
