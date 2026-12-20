@@ -1512,7 +1512,8 @@ private fun RecentSentencesDialog(viewModel: MainViewModel, onDismiss: () -> Uni
                 text = "Recent sentences",
                 fontFamily = Nunito,
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 22.sp,
+                // 20sp keeps the title on one line in panes as narrow as 250dp.
+                fontSize = if (compact) 20.sp else 22.sp,
                 color = Ink,
                 modifier = Modifier.semantics { heading() }
             )
