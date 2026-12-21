@@ -5,7 +5,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -1654,7 +1653,6 @@ private fun CompactRecentSentencesCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .semantics(mergeDescendants = true) { heading() }
-                    .focusable()
             )
             Spacer(Modifier.height(2.dp))
             FitText(
@@ -1673,7 +1671,6 @@ private fun CompactRecentSentencesCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .semantics(mergeDescendants = true) {}
-                    .focusable()
             )
             Spacer(Modifier.height(8.dp))
             Column(
