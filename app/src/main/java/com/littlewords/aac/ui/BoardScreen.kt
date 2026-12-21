@@ -72,6 +72,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
@@ -1597,6 +1598,7 @@ private fun CompactRecentSentencesDialog(viewModel: MainViewModel, onDismiss: ()
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 8.dp, vertical = 8.dp)
+                .semantics { paneTitle = "Recent sentences" }
         ) { constraints ->
             val width = constraints.maxWidth
             val height = constraints.maxHeight
