@@ -1656,7 +1656,11 @@ private fun CompactRecentSentencesCard(
             )
             Spacer(Modifier.height(2.dp))
             FitText(
-                text = "Tap a sentence to say it again.",
+                text = if (recentSentences.isEmpty()) {
+                    "No recent sentences yet."
+                } else {
+                    "Tap a sentence to say it again."
+                },
                 maxFontSize = 12.sp,
                 maxLines = 2,
                 style = TextStyle(
@@ -1673,17 +1677,7 @@ private fun CompactRecentSentencesCard(
                     .then(if (fillHeight) Modifier.weight(1f) else Modifier),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                if (recentSentences.isEmpty()) {
-                    Text(
-                        text = "No recent sentences yet.",
-                        fontFamily = Nunito,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp,
-                        color = InkSoft,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                } else {
-                    recentSentences.forEach { recent ->
+                recentSentences.forEach { recent ->
                     Surface(
                         onClick = {
                             viewModel.useRecentSentence(recent)
@@ -1714,7 +1708,6 @@ private fun CompactRecentSentencesCard(
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         )
                     }
-                }
                 }
             }
             Spacer(Modifier.height(4.dp))
