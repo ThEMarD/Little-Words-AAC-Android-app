@@ -1534,7 +1534,11 @@ private fun RecentSentencesDialog(viewModel: MainViewModel, onDismiss: () -> Uni
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Tap a sentence to say it again.",
+                    text = if (viewModel.recentSentences.isEmpty()) {
+                        "No recent sentences yet."
+                    } else {
+                        "Tap a sentence to say it again."
+                    },
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
