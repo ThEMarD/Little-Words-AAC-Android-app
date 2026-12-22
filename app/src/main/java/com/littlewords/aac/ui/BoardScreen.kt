@@ -188,7 +188,6 @@ fun BoardScreen(viewModel: MainViewModel, onOpenParent: () -> Unit) {
                         sentence = viewModel.sentence,
                         isSpeaking = viewModel.speech.isSpeaking,
                         canUndo = viewModel.canUndo,
-                        hasRecent = viewModel.recentSentences.isNotEmpty(),
                         onUndo = viewModel::undo,
                         onOpenRecent = openRecent,
                         onRemove = viewModel::removeWordAt,
@@ -260,7 +259,6 @@ private fun NarrowBoard(
         }
         SentenceHistoryButtons(
             canUndo = viewModel.canUndo,
-            hasRecent = viewModel.recentSentences.isNotEmpty(),
             onUndo = viewModel::undo,
             onOpenRecent = onOpenRecent,
             small = true,
@@ -499,7 +497,6 @@ private fun SentenceSidePanel(
                 SentenceHeader(
                     isSpeaking = isSpeaking,
                     canUndo = viewModel.canUndo,
-                    hasRecent = viewModel.recentSentences.isNotEmpty(),
                     onUndo = viewModel::undo,
                     onOpenRecent = onOpenRecent,
                     compact = compact
@@ -507,7 +504,6 @@ private fun SentenceSidePanel(
             } else {
                 SentenceHistoryButtons(
                     canUndo = viewModel.canUndo,
-                    hasRecent = viewModel.recentSentences.isNotEmpty(),
                     onUndo = viewModel::undo,
                     onOpenRecent = onOpenRecent,
                     small = true,
@@ -1392,7 +1388,6 @@ private fun EmptyMyWords(onOpenParent: () -> Unit, myWords: Boolean, customCateg
 private fun SentenceHeader(
     isSpeaking: Boolean,
     canUndo: Boolean,
-    hasRecent: Boolean,
     onUndo: () -> Unit,
     onOpenRecent: () -> Unit,
     compact: Boolean = false
@@ -1427,7 +1422,6 @@ private fun SentenceHeader(
         }
         SentenceHistoryButtons(
             canUndo = canUndo,
-            hasRecent = hasRecent,
             onUndo = onUndo,
             onOpenRecent = onOpenRecent,
             small = compact
@@ -1438,7 +1432,6 @@ private fun SentenceHeader(
 @Composable
 private fun SentenceHistoryButtons(
     canUndo: Boolean,
-    hasRecent: Boolean,
     onUndo: () -> Unit,
     onOpenRecent: () -> Unit,
     small: Boolean = false,
@@ -1460,7 +1453,7 @@ private fun SentenceHistoryButtons(
         HistoryPill(
             text = "🕘 Recent",
             spoken = "Recent",
-            enabled = hasRecent,
+            enabled = true,
             onClick = onOpenRecent,
             small = small,
             emphasized = false
@@ -1769,7 +1762,6 @@ private fun SentenceBar(
     sentence: List<AacSymbol>,
     isSpeaking: Boolean,
     canUndo: Boolean,
-    hasRecent: Boolean,
     onUndo: () -> Unit,
     onOpenRecent: () -> Unit,
     onRemove: (Int) -> Unit,
@@ -1801,7 +1793,6 @@ private fun SentenceBar(
             SentenceHeader(
                 isSpeaking = isSpeaking,
                 canUndo = canUndo,
-                hasRecent = hasRecent,
                 onUndo = onUndo,
                 onOpenRecent = onOpenRecent,
                 compact = compact
