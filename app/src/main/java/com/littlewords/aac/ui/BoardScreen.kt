@@ -1542,8 +1542,7 @@ private fun RecentSentencesDialog(viewModel: MainViewModel, onDismiss: () -> Uni
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
-                    color = InkSoft,
-                    modifier = Modifier.semantics(mergeDescendants = true) {}
+                    color = InkSoft
                 )
                 viewModel.recentSentences.forEach { recent ->
                     Surface(
