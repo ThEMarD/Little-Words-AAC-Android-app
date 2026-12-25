@@ -1725,6 +1725,7 @@ private fun CompactRecentSentencesCard(
                             text = recent.words.joinToString(" ") { "${it.emoji} ${it.label}" },
                             maxFontSize = 15.sp,
                             maxLines = 4,
+                            minFontSize = if (fillHeight) 4.sp else 8.sp,
                             style = TextStyle(
                                 fontFamily = Nunito,
                                 fontWeight = FontWeight.Bold,
