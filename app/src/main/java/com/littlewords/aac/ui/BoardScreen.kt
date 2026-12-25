@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -1583,10 +1584,10 @@ private fun RecentSentencesDialog(viewModel: MainViewModel, onDismiss: () -> Uni
     )
 }
 
-// Narrow-pane dialog: wraps its content when it fits the pane. When large
-// system font sizes make the content taller than the pane, it fills the pane
-// height so the sentence rows share the space equally, and each text shrinks
-// to fit instead of clipping.
+// Narrow-pane dialog: wraps its content when it fits the pane. When the
+// content is taller than the pane (for example at large system font sizes),
+// it fills the pane and the sentence rows scroll. Row text shrinks only as far
+// as needed to fit one row in the visible list area.
 @Composable
 private fun CompactRecentSentencesDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
     val recentSentences = viewModel.recentSentences
@@ -1702,43 +1703,49 @@ private fun CompactRecentSentencesCard(
                     .semantics(mergeDescendants = true) {}
             )
             Spacer(Modifier.height(8.dp))
-            Column(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (fillHeight) Modifier.weight(1f) else Modifier),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                    .then(if (fillHeight) Modifier.weight(1f) else Modifier)
             ) {
-                recentSentences.forEach { recent ->
-                    Surface(
-                        onClick = {
-                            viewModel.useRecentSentence(recent)
-                            onDismiss()
-                        },
-                        shape = RoundedCornerShape(16.dp),
-                        color = Oat,
-                        border = BorderStroke(1.dp, Line),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(if (fillHeight) Modifier.weight(1f) else Modifier)
-                    ) {
-                        FitText(
-                            text = recent.words.joinToString(" ") { "${it.emoji} ${it.label}" },
-                            maxFontSize = 15.sp,
-                            maxLines = 4,
-                            minFontSize = if (fillHeight) 4.sp else 8.sp,
-                            style = TextStyle(
-                                fontFamily = Nunito,
-                                fontWeight = FontWeight.Bold,
-                                color = Ink
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .then(if (fillHeight) Modifier.fillMaxSize() else Modifier)
-                                .clearAndSetSemantics {
-                                    contentDescription = recent.words.joinToString(" ") { it.label }
-                                }
-                                .padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
+                val rowMaxHeight = maxHeight
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (fillHeight) Modifier.verticalScroll(rememberScrollState()) else Modifier
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    recentSentences.forEach { recent ->
+                        Surface(
+                            onClick = {
+                                viewModel.useRecentSentence(recent)
+                                onDismiss()
+                            },
+                            shape = RoundedCornerShape(16.dp),
+                            color = Oat,
+                            border = BorderStroke(1.dp, Line),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            FitText(
+                                text = recent.words.joinToString(" ") { "${it.emoji} ${it.label}" },
+                                maxFontSize = 15.sp,
+                                maxLines = Int.MAX_VALUE,
+                                style = TextStyle(
+                                    fontFamily = Nunito,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Ink
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .then(if (fillHeight) Modifier.heightIn(max = rowMaxHeight) else Modifier)
+                                    .clearAndSetSemantics {
+                                        contentDescription = recent.words.joinToString(" ") { it.label }
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
                     }
                 }
             }
