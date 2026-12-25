@@ -5,6 +5,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -67,14 +69,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -1589,32 +1594,56 @@ private fun CompactRecentSentencesDialog(viewModel: MainViewModel, onDismiss: ()
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        SubcomposeLayout(
+        val interaction = remember { MutableInteractionSource() }
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 8.dp)
                 .semantics { paneTitle = "Recent sentences" }
-        ) { constraints ->
-            val width = constraints.maxWidth
-            val height = constraints.maxHeight
-            val wrapPlaceables = subcompose("wrap") {
-                CompactRecentSentencesCard(viewModel, recentSentences, onDismiss, fillHeight = false)
-            }.map { it.measure(Constraints(minWidth = width, maxWidth = width)) }
-            val wrapHeight = wrapPlaceables.maxOfOrNull { it.height } ?: 0
-            val fillsPane = wrapHeight > height
-            val placeables = if (fillsPane) {
-                subcompose("fill") {
-                    CompactRecentSentencesCard(viewModel, recentSentences, onDismiss, fillHeight = true)
-                }.map { it.measure(Constraints.fixed(width, height)) }
-            } else {
-                wrapPlaceables
-            }
-            val contentHeight = if (fillsPane) height else wrapHeight
-            layout(width, height) {
-                val top = (height - contentHeight) / 2
-                placeables.forEach { it.placeRelative(0, top) }
+        ) {
+            // Dismiss layer behind the card. The card consumes taps inside its
+            // own bounds, so only the dimmed area around it closes the dialog.
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onDismiss
+                    )
+                    .semantics {
+                        contentDescription = "Close dialog"
+                        traversalIndex = 1f
+                    }
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 8.dp, vertical = 8.dp)
+            ) {
+                SubcomposeLayout(modifier = Modifier.fillMaxSize()) { constraints ->
+                    val width = constraints.maxWidth
+                    val height = constraints.maxHeight
+                    val wrapPlaceables = subcompose("wrap") {
+                        CompactRecentSentencesCard(viewModel, recentSentences, onDismiss, fillHeight = false)
+                    }.map { it.measure(Constraints(minWidth = width, maxWidth = width)) }
+                    val wrapHeight = wrapPlaceables.maxOfOrNull { it.height } ?: 0
+                    val fillsPane = wrapHeight > height
+                    val placeables = if (fillsPane) {
+                        subcompose("fill") {
+                            CompactRecentSentencesCard(viewModel, recentSentences, onDismiss, fillHeight = true)
+                        }.map { it.measure(Constraints.fixed(width, height)) }
+                    } else {
+                        wrapPlaceables
+                    }
+                    val contentHeight = if (fillsPane) height else wrapHeight
+                    layout(width, height) {
+                        val top = (height - contentHeight) / 2
+                        placeables.forEach { it.placeRelative(0, top) }
+                    }
+                }
             }
         }
     }
@@ -1630,7 +1659,8 @@ private fun CompactRecentSentencesCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier),
+            .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier)
+            .pointerInput(Unit) { detectTapGestures { } },
         shape = RoundedCornerShape(28.dp),
         color = Ivory
     ) {
