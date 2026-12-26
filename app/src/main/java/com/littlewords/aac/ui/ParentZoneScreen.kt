@@ -504,6 +504,7 @@ fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
 
 @Composable
 private fun ParentTopBar(onClose: () -> Unit, compact: Boolean) {
+    val largeText = compact && LocalDensity.current.fontScale >= 1.5f
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -516,8 +517,8 @@ private fun ParentTopBar(onClose: () -> Unit, compact: Boolean) {
                 .padding(
                     start = if (compact) 0.dp else 8.dp,
                     end = if (compact) 8.dp else 16.dp,
-                    top = if (compact) 2.dp else 8.dp,
-                    bottom = if (compact) 2.dp else 8.dp
+                    top = if (largeText) 0.dp else if (compact) 2.dp else 8.dp,
+                    bottom = if (largeText) 0.dp else if (compact) 2.dp else 8.dp
                 ),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -535,7 +536,7 @@ private fun ParentTopBar(onClose: () -> Unit, compact: Boolean) {
                     text = "Grown-ups",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = if (compact) 16.sp else 20.sp,
+                    fontSize = if (largeText) 13.sp else if (compact) 16.sp else 20.sp,
                     color = Ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -556,7 +557,42 @@ private fun ParentTopBar(onClose: () -> Unit, compact: Boolean) {
 
 @Composable
 private fun ParentTabs(selectedTab: Int, onSelect: (Int) -> Unit, compact: Boolean) {
-    if (compact) {
+    val largeText = compact && LocalDensity.current.fontScale >= 1.5f
+    if (compact && largeText) {
+        // At large text sizes the stacked tabs take most of a short pane.
+        // Lay them out in one row so the tab content has more room.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color(0xFFEFE8DA))
+                .padding(2.dp)
+        ) {
+            TabButton(
+                label = "Voice & board",
+                selected = selectedTab == 0,
+                onClick = { onSelect(0) },
+                modifier = Modifier.weight(1f),
+                compact = true
+            )
+            Spacer(Modifier.width(2.dp))
+            TabButton(
+                label = "My words",
+                selected = selectedTab == 1,
+                onClick = { onSelect(1) },
+                modifier = Modifier.weight(0.8f),
+                compact = true
+            )
+            Spacer(Modifier.width(2.dp))
+            TabButton(
+                label = "My Categories",
+                selected = selectedTab == 2,
+                onClick = { onSelect(2) },
+                modifier = Modifier.weight(1.5f),
+                compact = true
+            )
+        }
+    } else if (compact) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -625,25 +661,26 @@ private fun TabButton(
     modifier: Modifier = Modifier,
     compact: Boolean = false
 ) {
+    val largeText = compact && LocalDensity.current.fontScale >= 1.5f
     Surface(
         modifier = modifier.selectable(
             selected = selected,
             onClick = onClick,
             role = Role.Tab
         ),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(if (largeText) 12.dp else 14.dp),
         color = if (selected) Ivory else Color.Transparent,
         shadowElevation = if (selected) 1.dp else 0.dp
     ) {
         Box(
-            modifier = Modifier.padding(vertical = if (compact) 6.dp else 10.dp),
+            modifier = Modifier.padding(vertical = if (largeText) 4.dp else if (compact) 6.dp else 10.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = label,
                 fontFamily = Nunito,
                 fontWeight = FontWeight.Bold,
-                fontSize = if (compact) 13.sp else 15.sp,
+                fontSize = if (largeText) 9.sp else if (compact) 13.sp else 15.sp,
                 color = if (selected) Sage else InkSoft
             )
         }
