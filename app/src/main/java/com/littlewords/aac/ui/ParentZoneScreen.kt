@@ -115,14 +115,18 @@ import com.littlewords.aac.speech.VoiceOption
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
+private const val LargeTextFontScale = 1.5f
+
+@Composable
+private fun isLargeTextScale(): Boolean = LocalDensity.current.fontScale >= LargeTextFontScale
+
 // The Grown-ups dialogs switch to a compact layout in narrow or short panes,
 // and at large text scales, so the title stays on one line and the body can
 // scroll instead of clipping.
 @Composable
 private fun useCompactDialog(): Boolean {
     val size = LocalPaneSize.current
-    val fontScale = LocalDensity.current.fontScale
-    return size.width < CompactPaneWidth || size.height < 520.dp || fontScale >= 1.5f
+    return size.width < CompactPaneWidth || size.height < 520.dp || isLargeTextScale()
 }
 
 @Composable
@@ -504,7 +508,8 @@ fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
 
 @Composable
 private fun ParentTopBar(onClose: () -> Unit, compact: Boolean) {
-    val largeText = compact && LocalDensity.current.fontScale >= 1.5f
+    val largeText = compact && isLargeTextScale()
+    val verticalPadding = if (largeText) 0.dp else if (compact) 2.dp else 8.dp
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -517,8 +522,8 @@ private fun ParentTopBar(onClose: () -> Unit, compact: Boolean) {
                 .padding(
                     start = if (compact) 0.dp else 8.dp,
                     end = if (compact) 8.dp else 16.dp,
-                    top = if (largeText) 0.dp else if (compact) 2.dp else 8.dp,
-                    bottom = if (largeText) 0.dp else if (compact) 2.dp else 8.dp
+                    top = verticalPadding,
+                    bottom = verticalPadding
                 ),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -557,47 +562,14 @@ private fun ParentTopBar(onClose: () -> Unit, compact: Boolean) {
 
 @Composable
 private fun ParentTabs(selectedTab: Int, onSelect: (Int) -> Unit, compact: Boolean) {
-    val largeText = compact && LocalDensity.current.fontScale >= 1.5f
-    if (compact && largeText) {
-        // At large text sizes the stacked tabs take most of a short pane.
-        // Lay them out in one row so the tab content has more room.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(Color(0xFFEFE8DA))
-                .padding(2.dp)
-        ) {
-            TabButton(
-                label = "Voice & board",
-                selected = selectedTab == 0,
-                onClick = { onSelect(0) },
-                modifier = Modifier.weight(1f),
-                compact = true
-            )
-            Spacer(Modifier.width(2.dp))
-            TabButton(
-                label = "My words",
-                selected = selectedTab == 1,
-                onClick = { onSelect(1) },
-                modifier = Modifier.weight(0.8f),
-                compact = true
-            )
-            Spacer(Modifier.width(2.dp))
-            TabButton(
-                label = "My Categories",
-                selected = selectedTab == 2,
-                onClick = { onSelect(2) },
-                modifier = Modifier.weight(1.5f),
-                compact = true
-            )
-        }
-    } else if (compact) {
+    val largeText = compact && isLargeTextScale()
+    val trackColor = Color(0xFFEFE8DA)
+    if (compact && !largeText) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
-                .background(Color(0xFFEFE8DA))
+                .background(trackColor)
                 .padding(3.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
@@ -624,30 +596,39 @@ private fun ParentTabs(selectedTab: Int, onSelect: (Int) -> Unit, compact: Boole
             )
         }
     } else {
+        // At large text sizes the stacked tabs take most of a short pane, so the
+        // compact tabs share one row and the content gets more room.
+        val weights = if (largeText) floatArrayOf(1f, 0.8f, 1.5f) else floatArrayOf(1f, 1f, 1f)
+        val spacerWidth = if (largeText) 2.dp else 0.dp
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(Color(0xFFEFE8DA))
-                .padding(4.dp)
+                .clip(RoundedCornerShape(if (largeText) 16.dp else 18.dp))
+                .background(trackColor)
+                .padding(if (largeText) 2.dp else 4.dp)
         ) {
             TabButton(
                 label = "Voice & board",
                 selected = selectedTab == 0,
                 onClick = { onSelect(0) },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(weights[0]),
+                compact = largeText
             )
+            Spacer(Modifier.width(spacerWidth))
             TabButton(
                 label = "My words",
                 selected = selectedTab == 1,
                 onClick = { onSelect(1) },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(weights[1]),
+                compact = largeText
             )
+            Spacer(Modifier.width(spacerWidth))
             TabButton(
                 label = "My Categories",
                 selected = selectedTab == 2,
                 onClick = { onSelect(2) },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(weights[2]),
+                compact = largeText
             )
         }
     }
@@ -661,26 +642,36 @@ private fun TabButton(
     modifier: Modifier = Modifier,
     compact: Boolean = false
 ) {
-    val largeText = compact && LocalDensity.current.fontScale >= 1.5f
+    val largeText = compact && isLargeTextScale()
+    val verticalPadding = when {
+        largeText -> 4.dp
+        compact -> 6.dp
+        else -> 10.dp
+    }
+    val fontSize = when {
+        largeText -> 9.sp
+        compact -> 13.sp
+        else -> 15.sp
+    }
     Surface(
         modifier = modifier.selectable(
             selected = selected,
             onClick = onClick,
             role = Role.Tab
         ),
-        shape = RoundedCornerShape(if (largeText) 12.dp else 14.dp),
+        shape = RoundedCornerShape(14.dp),
         color = if (selected) Ivory else Color.Transparent,
         shadowElevation = if (selected) 1.dp else 0.dp
     ) {
         Box(
-            modifier = Modifier.padding(vertical = if (largeText) 4.dp else if (compact) 6.dp else 10.dp),
+            modifier = Modifier.padding(vertical = verticalPadding),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = label,
                 fontFamily = Nunito,
                 fontWeight = FontWeight.Bold,
-                fontSize = if (largeText) 9.sp else if (compact) 13.sp else 15.sp,
+                fontSize = fontSize,
                 color = if (selected) Sage else InkSoft
             )
         }
