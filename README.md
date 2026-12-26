@@ -41,7 +41,7 @@ The app works fully on the device. It has no accounts, no ads, and no internet a
 
 - An Android device with Android 8.0 (API 26) or newer and an installed
   text-to-speech engine with an English voice.
-- To build from source: JDK 17 and the Android SDK with Platform 35. The Gradle
+- To build from source: JDK 17 and the Android SDK with Platform 36. The Gradle
   wrapper (Gradle 8.11.1) is included.
 
 ## Build and run
