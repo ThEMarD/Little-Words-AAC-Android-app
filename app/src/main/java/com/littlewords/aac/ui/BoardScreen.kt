@@ -73,6 +73,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -83,6 +84,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -105,6 +107,9 @@ import kotlin.math.sqrt
 // Narrow panes above the one-column limit use a compact sentence bar
 // (small pills, dense chips, and tighter buttons) so the controls fit.
 private val CompactSentenceBarWidth = 320.dp
+
+// Smallest font size the compact Recent sentences rows shrink to.
+private val MinRowTextSize = 8.sp
 
 @Composable
 fun BoardScreen(viewModel: MainViewModel, onOpenParent: () -> Unit) {
@@ -1708,7 +1713,19 @@ private fun CompactRecentSentencesCard(
                     .fillMaxWidth()
                     .then(if (fillHeight) Modifier.weight(1f) else Modifier)
             ) {
+                val density = LocalDensity.current
+                val textMeasurer = rememberTextMeasurer()
                 val rowMaxHeight = maxHeight
+                val rowHPadding = 10.dp
+                val rowVPadding = 6.dp
+                val rowTextWidth = with(density) {
+                    (maxWidth - rowHPadding * 2).roundToPx().coerceAtLeast(1)
+                }
+                val rowStyle = TextStyle(
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.Bold,
+                    color = Ink
+                )
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1718,6 +1735,26 @@ private fun CompactRecentSentencesCard(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     recentSentences.forEach { recent ->
+                        val text = recent.words.joinToString(" ") { "${it.emoji} ${it.label}" }
+                        // Rows that fit at the smallest font shrink to the visible
+                        // list area. Rows that are taller even at that font keep
+                        // their full height, so the list scroll shows all the text.
+                        val rowHeightCap = if (fillHeight) {
+                            val minTextHeight = textMeasurer.measure(
+                                text = text,
+                                style = rowStyle.copy(fontSize = MinRowTextSize),
+                                maxLines = Int.MAX_VALUE,
+                                constraints = Constraints(maxWidth = rowTextWidth)
+                            ).size.height
+                            Modifier.heightIn(
+                                max = maxOf(
+                                    rowMaxHeight,
+                                    with(density) { minTextHeight.toDp() } + rowVPadding * 2
+                                )
+                            )
+                        } else {
+                            Modifier
+                        }
                         Surface(
                             onClick = {
                                 viewModel.useRecentSentence(recent)
@@ -1729,21 +1766,18 @@ private fun CompactRecentSentencesCard(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             FitText(
-                                text = recent.words.joinToString(" ") { "${it.emoji} ${it.label}" },
+                                text = text,
                                 maxFontSize = 15.sp,
+                                minFontSize = MinRowTextSize,
                                 maxLines = Int.MAX_VALUE,
-                                style = TextStyle(
-                                    fontFamily = Nunito,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Ink
-                                ),
+                                style = rowStyle,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .then(if (fillHeight) Modifier.heightIn(max = rowMaxHeight) else Modifier)
+                                    .then(rowHeightCap)
                                     .clearAndSetSemantics {
                                         contentDescription = recent.words.joinToString(" ") { it.label }
                                     }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    .padding(horizontal = rowHPadding, vertical = rowVPadding)
                             )
                         }
                     }
