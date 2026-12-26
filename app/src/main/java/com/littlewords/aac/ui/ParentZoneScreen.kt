@@ -1753,6 +1753,7 @@ private fun VoiceTab(
         }
         item {
             SettingsCard(title = "Privacy", emoji = "🔒", compact = compact) {
+                val uriHandler = LocalUriHandler.current
                 Text(
                     text = "Everything stays on this device. Learning Words has no accounts, no ads, and no internet access.",
                     fontFamily = Nunito,
@@ -1760,6 +1761,18 @@ private fun VoiceTab(
                     fontSize = if (compact) 12.sp else 15.sp,
                     color = InkSoft
                 )
+                TextButton(
+                    onClick = { uriHandler.openUri("https://github.com/ThEMarD/Little-Words-AAC-Android-app/blob/main/PRIVACY.md") },
+                    contentPadding = PaddingValues(0.dp)
+                ) {
+                    Text(
+                        text = "Read the privacy policy",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = if (compact) 12.sp else 15.sp,
+                        color = Sage
+                    )
+                }
             }
         }
         item {
