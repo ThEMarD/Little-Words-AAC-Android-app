@@ -1090,18 +1090,14 @@ private fun CategoryRow(
                     Text(
                         text = category.title,
                         style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
-                        color = Ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = Ink
                     )
                     Text(
                         text = "$wordCount ${if (wordCount == 1) "word" else "words"} · Tap to choose words",
                         fontFamily = Nunito,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = if (compact) 12.sp else 13.sp,
-                        color = InkSoft,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        color = InkSoft
                     )
                 }
                 if (!compact) {
@@ -1109,29 +1105,51 @@ private fun CategoryRow(
                         CategoryMoveButton(up = true, enabled = canMoveUp, title = category.title, onClick = onMoveUp)
                         CategoryMoveButton(up = false, enabled = canMoveDown, title = category.title, onClick = onMoveDown)
                     }
-                }
-                IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        imageVector = Icons.Filled.Edit,
-                        contentDescription = "Edit ${category.title}",
-                        tint = Sage,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        imageVector = Icons.Filled.Delete,
-                        contentDescription = "Delete ${category.title}",
-                        tint = Terracotta,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            imageVector = Icons.Filled.Edit,
+                            contentDescription = "Edit ${category.title}",
+                            tint = Sage,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            imageVector = Icons.Filled.Delete,
+                            contentDescription = "Delete ${category.title}",
+                            tint = Terracotta,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
             if (compact) {
-                Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            imageVector = Icons.Filled.Edit,
+                            contentDescription = "Edit ${category.title}",
+                            tint = Sage,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            imageVector = Icons.Filled.Delete,
+                            contentDescription = "Delete ${category.title}",
+                            tint = Terracotta,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     CategoryMoveButton(
                         up = true,
@@ -1139,7 +1157,7 @@ private fun CategoryRow(
                         title = category.title,
                         onClick = onMoveUp,
                         expanded = true,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.fillMaxWidth()
                     )
                     CategoryMoveButton(
                         up = false,
@@ -1147,7 +1165,7 @@ private fun CategoryRow(
                         title = category.title,
                         onClick = onMoveDown,
                         expanded = true,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -1173,13 +1191,15 @@ private fun CategoryMoveButton(
             color = if (enabled) SageSoft else Oat,
             border = BorderStroke(1.dp, Line),
             modifier = modifier
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .semantics { contentDescription = label }
         ) {
             Row(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp, vertical = 6.dp)
             ) {
                 Icon(
                     imageVector = if (up) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
