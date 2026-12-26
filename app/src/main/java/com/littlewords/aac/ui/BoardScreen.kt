@@ -1806,7 +1806,7 @@ private fun CompactRecentSentencesCard(
 // until the wrapped text fits the available width, height, and line limit.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FitText(
+internal fun FitText(
     text: String,
     maxFontSize: TextUnit,
     maxLines: Int,

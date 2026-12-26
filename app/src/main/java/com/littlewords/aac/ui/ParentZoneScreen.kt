@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -77,6 +79,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
@@ -109,6 +112,120 @@ import com.littlewords.aac.data.CATEGORY_ALL
 import com.littlewords.aac.data.CATEGORY_MINE
 import com.littlewords.aac.data.SymbolKind
 import com.littlewords.aac.speech.VoiceOption
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+
+// The Grown-ups dialogs switch to a compact layout in narrow or short panes,
+// and at large text scales, so the title stays on one line and the body can
+// scroll instead of clipping.
+@Composable
+private fun useCompactDialog(): Boolean {
+    val size = LocalPaneSize.current
+    val fontScale = LocalDensity.current.fontScale
+    return size.width < CompactPaneWidth || size.height < 520.dp || fontScale >= 1.5f
+}
+
+@Composable
+private fun CompactAlertDialog(
+    onDismissRequest: () -> Unit,
+    title: String,
+    titleModifier: Modifier = Modifier,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val compact = useCompactDialog()
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.42f))
+                    .pointerInput(Unit) { detectTapGestures { onDismissRequest() } }
+            )
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .imePadding()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(if (compact) 12.dp else 24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                val maxCardHeight = maxHeight
+                Surface(
+                    shape = RoundedCornerShape(if (compact) 18.dp else 28.dp),
+                    color = Ivory,
+                    shadowElevation = 8.dp,
+                    modifier = Modifier
+                        .widthIn(max = 420.dp)
+                        .fillMaxWidth()
+                        .heightIn(max = maxCardHeight)
+                        .pointerInput(Unit) { detectTapGestures { } }
+                ) {
+                    Column(
+                        modifier = Modifier.padding(if (compact) 14.dp else 24.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .then(titleModifier)
+                                .semantics { heading() }
+                        ) {
+                            FitText(
+                                text = title,
+                                maxFontSize = 22.sp,
+                                minFontSize = 8.sp,
+                                maxLines = 1,
+                                style = TextStyle(
+                                    fontFamily = Nunito,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Ink
+                                )
+                            )
+                        }
+                        Spacer(Modifier.height(if (compact) 8.dp else 14.dp))
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f, fill = false),
+                            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
+                            content = content
+                        )
+                        Spacer(Modifier.height(if (compact) 8.dp else 14.dp))
+                        if (compact) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                dismissButton?.invoke()
+                                confirmButton()
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (dismissButton != null) {
+                                    dismissButton()
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                                confirmButton()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun GateDialog(onCancel: () -> Unit, onUnlock: () -> Unit) {
@@ -326,29 +443,12 @@ fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
     }
 
     wordToDelete?.let { word ->
-        AlertDialog(
+        val dialogCompact = useCompactDialog()
+        val buttonModifier = if (dialogCompact) Modifier.fillMaxWidth() else Modifier
+        val buttonPadding = if (dialogCompact) PaddingValues(vertical = 4.dp, horizontal = 12.dp) else ButtonDefaults.TextButtonContentPadding
+        CompactAlertDialog(
             onDismissRequest = { wordToDelete = null },
-            containerColor = Ivory,
-            shape = RoundedCornerShape(28.dp),
-            title = {
-                Text(
-                    text = "Remove this word?",
-                    fontFamily = Nunito,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 22.sp,
-                    color = Ink,
-                    modifier = Modifier.semantics { heading() }
-                )
-            },
-            text = {
-                Text(
-                    text = "\"${word.label}\" will be removed from My words.",
-                    fontFamily = Nunito,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
-                    color = InkSoft
-                )
-            },
+            title = "Remove this word?",
             confirmButton = {
                 Button(
                     onClick = {
@@ -356,17 +456,33 @@ fun ParentZoneScreen(viewModel: MainViewModel, onClose: () -> Unit) {
                         wordToDelete = null
                     },
                     shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Terracotta, contentColor = Ivory)
+                    contentPadding = buttonPadding,
+                    colors = ButtonDefaults.buttonColors(containerColor = Terracotta, contentColor = Ivory),
+                    modifier = buttonModifier
                 ) {
-                    Text(text = "Remove", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                    Text(text = "Remove", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = if (dialogCompact) 14.sp else 16.sp)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { wordToDelete = null }) {
-                    Text(text = "Keep it", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = InkSoft)
+                TextButton(
+                    onClick = { wordToDelete = null },
+                    contentPadding = buttonPadding,
+                    modifier = buttonModifier
+                ) {
+                    Text(text = "Keep it", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = if (dialogCompact) 14.sp else 16.sp, color = InkSoft)
                 }
             }
-        )
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                Text(
+                    text = "\"${word.label}\" will be removed from My words.",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (dialogCompact) 14.sp else 15.sp,
+                    color = InkSoft
+                )
+            }
+        }
     }
 
     if (showVoicePicker) {
@@ -891,29 +1007,12 @@ private fun CategoriesTab(viewModel: MainViewModel) {
     }
 
     deleteCategory?.let { category ->
-        AlertDialog(
+        val dialogCompact = useCompactDialog()
+        val buttonModifier = if (dialogCompact) Modifier.fillMaxWidth() else Modifier
+        val buttonPadding = if (dialogCompact) PaddingValues(vertical = 4.dp, horizontal = 12.dp) else ButtonDefaults.TextButtonContentPadding
+        CompactAlertDialog(
             onDismissRequest = { deleteCategory = null },
-            containerColor = Ivory,
-            shape = RoundedCornerShape(28.dp),
-            title = {
-                Text(
-                    text = "Delete this category?",
-                    fontFamily = Nunito,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 22.sp,
-                    color = Ink,
-                    modifier = Modifier.semantics { heading() }
-                )
-            },
-            text = {
-                Text(
-                    text = "\"${category.title}\" will be removed. Its words go back to their old categories.",
-                    fontFamily = Nunito,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
-                    color = InkSoft
-                )
-            },
+            title = "Delete this category?",
             confirmButton = {
                 Button(
                     onClick = {
@@ -921,17 +1020,33 @@ private fun CategoriesTab(viewModel: MainViewModel) {
                         deleteCategory = null
                     },
                     shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Terracotta, contentColor = Ivory)
+                    contentPadding = buttonPadding,
+                    colors = ButtonDefaults.buttonColors(containerColor = Terracotta, contentColor = Ivory),
+                    modifier = buttonModifier
                 ) {
-                    Text(text = "Delete", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                    Text(text = "Delete", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = if (dialogCompact) 14.sp else 16.sp)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { deleteCategory = null }) {
-                    Text(text = "Keep it", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = InkSoft)
+                TextButton(
+                    onClick = { deleteCategory = null },
+                    contentPadding = buttonPadding,
+                    modifier = buttonModifier
+                ) {
+                    Text(text = "Keep it", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = if (dialogCompact) 14.sp else 16.sp, color = InkSoft)
                 }
             }
-        )
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                Text(
+                    text = "\"${category.title}\" will be removed. Its words go back to their old categories.",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (dialogCompact) 14.sp else 15.sp,
+                    color = InkSoft
+                )
+            }
+        }
     }
 }
 
@@ -1116,28 +1231,53 @@ private fun CategoryEditorDialog(
         if (initial != null && initial.emoji !in CategoryEmojiOptions) listOf(initial.emoji) + CategoryEmojiOptions
         else CategoryEmojiOptions
     }
-    AlertDialog(
+    val dialogCompact = useCompactDialog()
+    val buttonModifier = if (dialogCompact) Modifier.fillMaxWidth() else Modifier
+    val buttonPadding = if (dialogCompact) PaddingValues(vertical = 4.dp, horizontal = 12.dp) else ButtonDefaults.TextButtonContentPadding
+    CompactAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Ivory,
-        shape = RoundedCornerShape(28.dp),
-        title = {
-            Text(
-                text = if (initial == null) "New category" else "Edit category",
-                fontFamily = Nunito,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 22.sp,
-                color = Ink,
-                modifier = Modifier.semantics { heading() }
-            )
+        title = if (initial == null) "New category" else "Edit category",
+        confirmButton = {
+            Button(
+                onClick = { onSave(trimmed, emoji) },
+                enabled = valid,
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = buttonPadding,
+                colors = ButtonDefaults.buttonColors(containerColor = Sage, contentColor = Ivory),
+                modifier = buttonModifier
+            ) {
+                Text(text = "Save", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = if (dialogCompact) 14.sp else 16.sp)
+            }
         },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                contentPadding = buttonPadding,
+                modifier = buttonModifier
+            ) {
+                Text(text = "Cancel", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = if (dialogCompact) 14.sp else 16.sp, color = InkSoft)
+            }
+        }
+    ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Category name",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = if (dialogCompact) 13.sp else 14.sp,
+                    color = Ink
+                )
                 OutlinedTextField(
                     value = title,
                     onValueChange = { if (it.length <= 24) title = it },
-                    label = { Text("Category name") },
                     placeholder = { Text("e.g. School, Family") },
                     singleLine = true,
+                    textStyle = TextStyle(fontSize = if (dialogCompact) 15.sp else 16.sp),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -1153,7 +1293,7 @@ private fun CategoryEditorDialog(
                     text = "Picture",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
+                    fontSize = if (dialogCompact) 13.sp else 14.sp,
                     color = Ink,
                     modifier = Modifier.semantics { heading() }
                 )
@@ -1201,23 +1341,7 @@ private fun CategoryEditorDialog(
                     )
                 }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSave(trimmed, emoji) },
-                enabled = valid,
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Sage, contentColor = Ivory)
-            ) {
-                Text(text = "Save", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = "Cancel", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = InkSoft)
-            }
-        }
-    )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -1234,71 +1358,97 @@ private fun CategoryWordsDialog(viewModel: MainViewModel, categoryId: String, on
         if (items.isEmpty()) null else cat to items
     }
 
-    AlertDialog(
+    val dialogCompact = useCompactDialog()
+    val buttonModifier = if (dialogCompact) Modifier.fillMaxWidth() else Modifier
+    val buttonPadding = if (dialogCompact) PaddingValues(vertical = 4.dp, horizontal = 12.dp) else ButtonDefaults.TextButtonContentPadding
+    CompactAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Ivory,
-        shape = RoundedCornerShape(28.dp),
-        title = {
-            Text(
-                text = if (picking) "Add words to ${category.title}" else "${category.emoji} ${category.title}",
-                fontFamily = Nunito,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 22.sp,
-                color = Ink,
-                modifier = if (picking) {
-                    Modifier.semantics { heading() }
-                } else {
-                    Modifier.clearAndSetSemantics {
-                        contentDescription = category.title
-                        heading()
-                    }
-                }
-            )
+        title = if (picking) "Add words" else category.title,
+        titleModifier = Modifier.clearAndSetSemantics {
+            contentDescription = if (picking) "Add words to ${category.title}" else category.title
         },
-        text = {
-            if (!picking) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        confirmButton = {
+            if (picking) {
+                TextButton(
+                    onClick = { picking = false },
+                    contentPadding = buttonPadding,
+                    modifier = buttonModifier
+                ) {
                     Text(
-                        text = if (words.isEmpty()) {
-                            "No words in this category yet."
-                        } else {
-                            "Tap a word to move it back to its old category."
-                        },
+                        text = "Back",
                         fontFamily = Nunito,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = if (dialogCompact) 14.sp else 16.sp,
                         color = InkSoft
                     )
+                }
+            } else {
+                TextButton(
+                    onClick = { picking = true },
+                    contentPadding = buttonPadding,
+                    modifier = buttonModifier
+                ) {
+                    Text(
+                        text = "Add words",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = if (dialogCompact) 14.sp else 16.sp,
+                        color = Sage
+                    )
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                contentPadding = buttonPadding,
+                modifier = buttonModifier
+            ) {
+                Text(text = "Close", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = if (dialogCompact) 14.sp else 16.sp, color = InkSoft)
+            }
+        }
+    ) {
+            if (!picking) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    item {
+                        Text(
+                            text = if (words.isEmpty()) {
+                                "No words in this category yet."
+                            } else {
+                                "Tap a word to move it back to its old category."
+                            },
+                            fontFamily = Nunito,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = if (dialogCompact) 13.sp else 14.sp,
+                            color = InkSoft
+                        )
+                    }
                     if (words.isNotEmpty()) {
-                        LazyColumn(
-                            modifier = Modifier.heightIn(max = 320.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            item {
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    words.forEach { word ->
-                                        Surface(
-                                            onClick = { viewModel.resetWordCategory(word.id) },
-                                            shape = RoundedCornerShape(50),
-                                            color = Ivory,
-                                            border = BorderStroke(1.dp, Line)
-                                        ) {
-                                            Text(
-                                                text = "${word.emoji} ${word.label}",
-                                                fontFamily = Nunito,
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontSize = 12.sp,
-                                                color = Ink,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier
-                                                    .clearAndSetSemantics { contentDescription = word.label }
-                                                    .padding(horizontal = 9.dp, vertical = 5.dp)
-                                            )
-                                        }
+                        item {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                words.forEach { word ->
+                                    Surface(
+                                        onClick = { viewModel.resetWordCategory(word.id) },
+                                        shape = RoundedCornerShape(50),
+                                        color = Ivory,
+                                        border = BorderStroke(1.dp, Line)
+                                    ) {
+                                        Text(
+                                            text = "${word.emoji} ${word.label}",
+                                            fontFamily = Nunito,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.sp,
+                                            color = Ink,
+                                            modifier = Modifier
+                                                .clearAndSetSemantics { contentDescription = word.label }
+                                                .padding(horizontal = 9.dp, vertical = 5.dp)
+                                        )
                                     }
                                 }
                             }
@@ -1307,17 +1457,27 @@ private fun CategoryWordsDialog(viewModel: MainViewModel, categoryId: String, on
                 }
             } else if (groups.isEmpty()) {
                 Text(
-                    text = "All words are already in this category.",
+                    text = "All words are already in ${category.emoji} ${category.title}.",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    color = InkSoft
+                    fontSize = if (dialogCompact) 13.sp else 14.sp,
+                    color = InkSoft,
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
                 )
             } else {
                 LazyColumn(
-                    modifier = Modifier.heightIn(max = 340.dp),
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    item {
+                        Text(
+                            text = "Add to ${category.emoji} ${category.title}:",
+                            fontFamily = Nunito,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = if (dialogCompact) 13.sp else 14.sp,
+                            color = InkSoft
+                        )
+                    }
                     groups.forEach { (cat, items) ->
                         item(key = "header_${cat.id}") {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1354,8 +1514,6 @@ private fun CategoryWordsDialog(viewModel: MainViewModel, categoryId: String, on
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 12.sp,
                                             color = Ink,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier
                                                 .clearAndSetSemantics { contentDescription = word.label }
                                                 .padding(horizontal = 9.dp, vertical = 5.dp)
@@ -1367,36 +1525,7 @@ private fun CategoryWordsDialog(viewModel: MainViewModel, categoryId: String, on
                     }
                 }
             }
-        },
-        confirmButton = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (picking) {
-                    TextButton(onClick = { picking = false }) {
-                        Text(
-                            text = "Back",
-                            fontFamily = Nunito,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = InkSoft
-                        )
-                    }
-                } else {
-                    TextButton(onClick = { picking = true }) {
-                        Text(
-                            text = "Add words",
-                            fontFamily = Nunito,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = Sage
-                        )
-                    }
-                }
-                TextButton(onClick = onDismiss) {
-                    Text(text = "Close", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = InkSoft)
-                }
-            }
-        }
-    )
+    }
 }
 
 @Composable
@@ -1840,45 +1969,13 @@ private fun BackupCard(viewModel: MainViewModel, compact: Boolean) {
     pendingRestore?.let { request ->
         val preview = request.preview
         val currentPhotos = viewModel.customWords.count { it.photoPath != null }
-        AlertDialog(
+        val dialogCompact = useCompactDialog()
+        val buttonModifier = if (dialogCompact) Modifier.fillMaxWidth() else Modifier
+        val buttonPadding = if (dialogCompact) PaddingValues(vertical = 4.dp, horizontal = 12.dp) else ButtonDefaults.TextButtonContentPadding
+        val bodySize = if (dialogCompact) 14.sp else 15.sp
+        CompactAlertDialog(
             onDismissRequest = { pendingRestore = null },
-            containerColor = Ivory,
-            shape = RoundedCornerShape(28.dp),
-            title = {
-                Text(
-                    text = "Restore from backup?",
-                    fontFamily = Nunito,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 22.sp,
-                    color = Ink,
-                    modifier = Modifier.semantics { heading() }
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "This file has ${preview.wordCount} words, ${preview.photoCount} photos, and ${preview.categoryCount} categories.",
-                        fontFamily = Nunito,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = Ink
-                    )
-                    Text(
-                        text = "Your board has ${viewModel.customWords.size} words and $currentPhotos photos now.",
-                        fontFamily = Nunito,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
-                        color = InkSoft
-                    )
-                    Text(
-                        text = "Restoring replaces your current words, photos, and voice and board settings. This cannot be undone.",
-                        fontFamily = Nunito,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
-                        color = InkSoft
-                    )
-                }
-            },
+            title = "Restore from backup?",
             confirmButton = {
                 Button(
                     onClick = {
@@ -1890,17 +1987,50 @@ private fun BackupCard(viewModel: MainViewModel, compact: Boolean) {
                         }
                     },
                     shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Sage, contentColor = Ivory)
+                    contentPadding = buttonPadding,
+                    colors = ButtonDefaults.buttonColors(containerColor = Sage, contentColor = Ivory),
+                    modifier = buttonModifier
                 ) {
-                    Text(text = "Restore", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                    Text(text = "Restore", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = if (dialogCompact) 14.sp else 16.sp)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingRestore = null }) {
-                    Text(text = "Cancel", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = InkSoft)
+                TextButton(
+                    onClick = { pendingRestore = null },
+                    contentPadding = buttonPadding,
+                    modifier = buttonModifier
+                ) {
+                    Text(text = "Cancel", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = if (dialogCompact) 14.sp else 16.sp, color = InkSoft)
                 }
             }
-        )
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "This file has ${preview.wordCount} words, ${preview.photoCount} photos, and ${preview.categoryCount} categories.",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = bodySize,
+                    color = Ink
+                )
+                Text(
+                    text = "Your board has ${viewModel.customWords.size} words and $currentPhotos photos now.",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = bodySize,
+                    color = InkSoft
+                )
+                Text(
+                    text = "Restoring replaces your current words, photos, and voice and board settings. This cannot be undone.",
+                    fontFamily = Nunito,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = bodySize,
+                    color = InkSoft
+                )
+            }
+        }
     }
 }
 
@@ -2099,59 +2229,55 @@ private fun VoicePickerDialog(
     onSelect: (String?) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    val dialogCompact = useCompactDialog()
+    val buttonModifier = if (dialogCompact) Modifier.fillMaxWidth() else Modifier
+    val buttonPadding = if (dialogCompact) PaddingValues(vertical = 4.dp, horizontal = 12.dp) else ButtonDefaults.TextButtonContentPadding
+    CompactAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Ivory,
-        shape = RoundedCornerShape(28.dp),
-        title = {
-            Text(
-                text = "Choose a voice",
-                fontFamily = Nunito,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 22.sp,
-                color = Ink,
-                modifier = Modifier.semantics { heading() }
-            )
-        },
-        text = {
-            if (voices.isEmpty()) {
-                Text(
-                    text = "No other English voices were found on this device. You can install more voices in the device's text-to-speech settings.",
-                    fontFamily = Nunito,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
-                    color = InkSoft
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.heightIn(max = 360.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    item {
-                        VoiceRow(
-                            label = "Device default voice",
-                            sublabel = "Best choice for most families",
-                            selected = current == null,
-                            onClick = { onSelect(null) }
-                        )
-                    }
-                    items(voices, key = { it.name }) { voice ->
-                        VoiceRow(
-                            label = voice.label,
-                            sublabel = voice.sublabel,
-                            selected = current == voice.name,
-                            onClick = { onSelect(voice.name) }
-                        )
-                    }
-                }
-            }
-        },
+        title = "Choose a voice",
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = "Close", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = InkSoft)
+            TextButton(
+                onClick = onDismiss,
+                contentPadding = buttonPadding,
+                modifier = buttonModifier
+            ) {
+                Text(text = "Close", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = if (dialogCompact) 14.sp else 16.sp, color = InkSoft)
             }
         }
-    )
+    ) {
+        if (voices.isEmpty()) {
+            Text(
+                text = "No other English voices were found on this device. You can install more voices in the device's text-to-speech settings.",
+                fontFamily = Nunito,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = if (dialogCompact) 14.sp else 15.sp,
+                color = InkSoft,
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                item {
+                    VoiceRow(
+                        label = "Device default voice",
+                        sublabel = "Best choice for most families",
+                        selected = current == null,
+                        onClick = { onSelect(null) }
+                    )
+                }
+                items(voices, key = { it.name }) { voice ->
+                    VoiceRow(
+                        label = voice.label,
+                        sublabel = voice.sublabel,
+                        selected = current == voice.name,
+                        onClick = { onSelect(voice.name) }
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -2192,9 +2318,7 @@ private fun VoiceRow(
                 fontFamily = Nunito,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 12.sp,
-                color = InkSoft,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                color = InkSoft
             )
         }
     }
@@ -2207,34 +2331,53 @@ private fun BoardWordsDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
     val hiddenCategories = settings.hiddenCategories
     val hiddenWords = settings.hiddenWords
     val shown = shownBuiltInCount(settings)
-    AlertDialog(
+    val dialogCompact = useCompactDialog()
+    val buttonModifier = if (dialogCompact) Modifier.fillMaxWidth() else Modifier
+    val buttonPadding = if (dialogCompact) PaddingValues(vertical = 4.dp, horizontal = 12.dp) else ButtonDefaults.TextButtonContentPadding
+    CompactAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Ivory,
-        shape = RoundedCornerShape(28.dp),
-        title = {
-            Text(
-                text = "Choose board words",
-                fontFamily = Nunito,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 22.sp,
-                color = Ink,
-                modifier = Modifier.semantics { heading() }
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "$shown of ${BoardContent.all.size} built-in words and phrases show on the board. Turn a category off to hide all its words, or tap a word to hide just that word.",
-                    fontFamily = Nunito,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    color = InkSoft
-                )
-                LazyColumn(
-                    modifier = Modifier.heightIn(max = 320.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+        title = "Choose board words",
+        confirmButton = {
+            if (hiddenCategories.isNotEmpty() || hiddenWords.isNotEmpty()) {
+                TextButton(
+                    onClick = viewModel::showAllBoardWords,
+                    contentPadding = buttonPadding,
+                    modifier = buttonModifier
                 ) {
-                    items(BoardContent.hideableCategories, key = { it.id }) { category ->
+                    Text(
+                        text = "Show all words",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = if (dialogCompact) 14.sp else 16.sp,
+                        color = Sage
+                    )
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                contentPadding = buttonPadding,
+                modifier = buttonModifier
+            ) {
+                Text(text = "Close", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = if (dialogCompact) 14.sp else 16.sp, color = InkSoft)
+            }
+        }
+    ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                item {
+                    Text(
+                        text = "$shown of ${BoardContent.all.size} built-in words and phrases show on the board. Turn a category off to hide all its words, or tap a word to hide just that word.",
+                        fontFamily = Nunito,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = if (dialogCompact) 12.sp else 13.sp,
+                        color = InkSoft
+                    )
+                }
+                items(BoardContent.hideableCategories, key = { it.id }) { category ->
                         val categoryHidden = category.id in hiddenCategories
                         val words = BoardContent.symbolsFor(category.id)
                         val categoryShown = if (categoryHidden) 0 else words.count { it.id !in hiddenWords }
@@ -2307,8 +2450,6 @@ private fun BoardWordsDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                                             fontSize = 12.sp,
                                             color = if (hidden) InkSoft else Ink,
                                             textDecoration = if (hidden) TextDecoration.LineThrough else null,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier
                                                 .clearAndSetSemantics { contentDescription = word.label }
                                                 .padding(horizontal = 9.dp, vertical = 5.dp)
@@ -2318,26 +2459,6 @@ private fun BoardWordsDialog(viewModel: MainViewModel, onDismiss: () -> Unit) {
                             }
                         }
                     }
-                }
             }
-        },
-        confirmButton = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (hiddenCategories.isNotEmpty() || hiddenWords.isNotEmpty()) {
-                    TextButton(onClick = viewModel::showAllBoardWords) {
-                        Text(
-                            text = "Show all words",
-                            fontFamily = Nunito,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = Sage
-                        )
-                    }
-                }
-                TextButton(onClick = onDismiss) {
-                    Text(text = "Close", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = InkSoft)
-                }
-            }
-        }
-    )
+    }
 }
